@@ -1,3 +1,7 @@
+@php
+    $routePrefix = $routePrefix ?? 'staf.jenis_surat';
+@endphp
+
 <x-app-layout>
     <x-slot name="header">Edit Jenis Surat</x-slot>
 
@@ -7,10 +11,10 @@
                 <h3>Edit Jenis Surat</h3>
                 <p>Perbarui data jenis surat</p>
             </div>
-            <a href="{{ route('admin.jenis_surat.index') }}" class="btn btn-outline btn-sm">← Kembali</a>
+            <a href="{{ route($routePrefix . '.index') }}" class="btn btn-outline btn-sm">← Kembali</a>
         </div>
 
-        <form action="{{ route('admin.jenis_surat.update', $jenisSurat->id_jenis_surat) }}" method="POST" style="padding:24px;display:flex;flex-direction:column;gap:16px">
+        <form action="{{ route($routePrefix . '.update', $jenisSurat->id_jenis_surat) }}" method="POST" style="padding:24px;display:flex;flex-direction:column;gap:16px">
             @csrf @method('PATCH')
             @if($errors->any())
                 <div class="alert-error">
@@ -31,7 +35,7 @@
             </div>
 
             <div style="display:flex;justify-content:flex-end;gap:10px;padding-top:8px">
-                <a href="{{ route('admin.jenis_surat.index') }}" class="btn btn-outline">Batal</a>
+                <a href="{{ route($routePrefix . '.index') }}" class="btn btn-outline">Batal</a>
                 <button type="submit" class="btn btn-primary">Perbarui Jenis Surat</button>
             </div>
         </form>

@@ -138,7 +138,7 @@
                         <input type="checkbox" name="layanan_aktif" value="1" {{ old('layanan_aktif', $portal->layanan_aktif) ? 'checked' : '' }}>
                         Tampilkan Seksi Ini
                     </label>
-                    <a href="{{ route('admin.template_surat.index') }}" class="btn btn-sm btn-yellow">Kelola Template Surat</a>
+                    <a href="{{ route('admin.template_surat.index') }}" class="btn btn-sm btn-yellow">Lihat Template Surat</a>
                 </div>
             </div>
             <div style="padding:20px">

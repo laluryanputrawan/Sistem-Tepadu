@@ -1,6 +1,10 @@
 <x-app-layout>
+    @php
+        $wargaRoutePrefix = $wargaRoutePrefix ?? 'staf.warga';
+        $isReadOnly = $isReadOnly ?? false;
+    @endphp
     <x-slot name="header">Beranda Data Warga</x-slot>
-    @include('data-warga.partials.assets', ['liveCheckUrl' => route('admin.warga.dashboard')])
+    @include('data-warga.partials.assets', ['liveCheckUrl' => route($wargaRoutePrefix . '.dashboard')])
 
     <div class="space-y-6">
         {{-- NOTIFICATION / TOAST ALERT --}}
@@ -50,19 +54,21 @@
                     <p style="color:rgba(255,255,255,.68);font-size:.82rem;margin-top:4px">Pusat kendali data kependudukan, statistik demografi, kelompok usia, dan profesi warga terdaftar.</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
-                    <a href="{{ route('admin.warga.list') }}" class="btn btn-yellow">
+                    <a href="{{ route($wargaRoutePrefix . '.list') }}" class="btn btn-yellow">
                         <span>Data Penduduk ({{ number_format($overallStats['total_record']) }})</span>
                     </a>
-                    <button type="button" onclick="openAndScrollToAddResident()" class="btn" style="background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.22)">
-                        <span>+ Tambah Warga</span>
-                    </button>
-                    <a href="{{ route('admin.warga.upload') }}" class="btn" style="background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.22)">
-                        <span>Unggah Excel</span>
-                    </a>
-                    <a href="{{ route('admin.warga.export') }}" download onclick="if(window.AppUtils) AppUtils.hideLoading();" class="btn" style="background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.22)">
+                    @unless($isReadOnly)
+                        <button type="button" onclick="openAndScrollToAddResident()" class="btn" style="background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.22)">
+                            <span>+ Tambah Warga</span>
+                        </button>
+                        <a href="{{ route($wargaRoutePrefix . '.upload') }}" class="btn" style="background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.22)">
+                            <span>Unggah Excel</span>
+                        </a>
+                    @endunless
+                    <a href="{{ route($wargaRoutePrefix . '.export') }}" download onclick="if(window.AppUtils) AppUtils.hideLoading();" class="btn" style="background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.22)">
                         <span>Unduh Excel</span>
                     </a>
-                    <a href="{{ route('admin.warga.list', ['filter_duplicate' => 1]) }}" class="btn btn-danger">
+                    <a href="{{ route($wargaRoutePrefix . '.list', ['filter_duplicate' => 1]) }}" class="btn btn-danger">
                         <span>Cek Duplikat</span>
                     </a>
                 </div>
@@ -120,7 +126,7 @@
 
                 {{-- QUICK NIK / NAMA SEARCH BOX --}}
                 <div class="pt-1">
-                    <form method="GET" action="{{ route('admin.warga.dashboard') }}" class="flex flex-col sm:flex-row items-center gap-2.5">
+                    <form method="GET" action="{{ route($wargaRoutePrefix . '.dashboard') }}" class="flex flex-col sm:flex-row items-center gap-2.5">
                         <div class="relative w-full">
                             <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none" style="color:#166534">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
@@ -132,7 +138,7 @@
                                 <span>Cari Data</span>
                             </button>
                             @if ($searchedNikQuery !== '')
-                                <a href="{{ route('admin.warga.dashboard') }}" class="btn btn-outline text-xs font-bold py-2.5 px-3 shrink-0">Reset</a>
+                                <a href="{{ route($wargaRoutePrefix . '.dashboard') }}" class="btn btn-outline text-xs font-bold py-2.5 px-3 shrink-0">Reset</a>
                             @endif
                         </div>
                     </form>
@@ -148,7 +154,7 @@
                         <h3>Hasil Pencarian: "{{ $searchedNikQuery }}"</h3>
                         <p>Ditemukan {{ number_format($searchedTotalCount) }} data warga yang cocok</p>
                     </div>
-                    <a href="{{ route('admin.warga.list', ['q' => $searchedNikQuery]) }}" class="btn btn-yellow btn-sm">
+                    <a href="{{ route($wargaRoutePrefix . '.list', ['q' => $searchedNikQuery]) }}" class="btn btn-yellow btn-sm">
                         Buka di Data Penduduk ({{ number_format($searchedTotalCount) }}) &rarr;
                     </a>
                 </div>
@@ -173,9 +179,11 @@
                                         <p><strong>Dusun:</strong> <span class="font-semibold" style="color:#166534">Dusun {{ $resItem['dusun'] ?: '-' }}</span></p>
                                         <p><strong>Pekerjaan:</strong> {{ $resItem['pekerjaan'] ?: '-' }}</p>
                                     </div>
-                                    <div class="pt-2 flex justify-end">
-                                        <a href="{{ route('admin.warga.list', ['action' => 'edit', 'id' => $resItem['id']]) }}" class="btn btn-outline btn-sm">Edit / Detail</a>
-                                    </div>
+                                    @unless($isReadOnly)
+                                        <div class="pt-2 flex justify-end">
+                                            <a href="{{ route($wargaRoutePrefix . '.list', ['action' => 'edit', 'id' => $resItem['id']]) }}" class="btn btn-outline btn-sm">Edit / Detail</a>
+                                        </div>
+                                    @endunless
                                 </div>
                             @endforeach
                         </div>
@@ -215,7 +223,7 @@
                                 </div>
                                 <div class="flex items-center gap-2 shrink-0">
                                     <span class="font-extrabold" style="color:#0f4c2a">{{ number_format($jobTotal) }} <span class="text-[11px] font-semibold text-slate-500">Jiwa</span> ({{ $jobPct }}%)</span>
-                                    <a href="{{ route('admin.warga.list', ['filter_pekerjaan' => $jobName]) }}" class="btn btn-primary btn-sm" style="padding:3px 9px;font-size:.68rem" title="Lihat daftar warga profesi ini">
+                                    <a href="{{ route($wargaRoutePrefix . '.list', ['filter_pekerjaan' => $jobName]) }}" class="btn btn-primary btn-sm" style="padding:3px 9px;font-size:.68rem" title="Lihat daftar warga profesi ini">
                                         <span>Lihat</span>
                                         <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
                                     </a>
@@ -331,7 +339,7 @@
                                         <svg class="w-3.5 h-3.5 shrink-0" style="color:#16a34a" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path></svg>
                                         {{ $dusun['dusun_name'] }}
                                     </span>
-                                    <a href="{{ route('admin.warga.list', ['filter_dusun' => $dusun['dusun_name']]) }}" class="btn btn-primary btn-sm" style="padding:4px 10px;font-size:.68rem">
+                                    <a href="{{ route($wargaRoutePrefix . '.list', ['filter_dusun' => $dusun['dusun_name']]) }}" class="btn btn-primary btn-sm" style="padding:4px 10px;font-size:.68rem">
                                         <span>Lihat Warga</span>
                                         <svg class="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
                                     </a>
@@ -389,7 +397,9 @@
                     <h2 class="table-title">Daftar File Dataset Excel</h2>
                     <p class="table-description">Dataset Excel terunggah dan status sinkronisasi kolom ke database</p>
                 </div>
-                <a href="{{ route('admin.warga.upload') }}" class="btn btn-yellow">+ Unggah File Baru</a>
+                @unless($isReadOnly)
+                    <a href="{{ route($wargaRoutePrefix . '.upload') }}" class="btn btn-yellow">+ Unggah File Baru</a>
+                @endunless
             </div>
 
             <div class="table-responsive">
@@ -424,15 +434,19 @@
                                     @endif
                                 </td>
                                 <td class="text-right">
-                                    <div class="flex items-center justify-end gap-2">
-                                        <a href="{{ route('admin.warga.dataset', ['id' => $file['filename']]) }}" class="btn btn-outline btn-sm" style="color:#166534;border-color:#bbf7d0">Detail &amp; Sinkron</a>
-                                        <form method="POST" action="{{ route('admin.warga.dashboard.action') }}" onsubmit="return confirm('Apakah Anda yakin ingin menghapus dataset ini?');" class="inline">
-                                            @csrf
-                                            <input type="hidden" name="action" value="delete">
-                                            <input type="hidden" name="filename" value="{{ $file['filename'] }}">
-                                            <button type="submit" class="btn btn-danger btn-sm">✕</button>
-                                        </form>
-                                    </div>
+                                    @if($isReadOnly)
+                                        <span class="text-xs text-slate-400">Dikelola Staf Desa</span>
+                                    @else
+                                        <div class="flex items-center justify-end gap-2">
+                                            <a href="{{ route($wargaRoutePrefix . '.dataset', ['id' => $file['filename']]) }}" class="btn btn-outline btn-sm" style="color:#166534;border-color:#bbf7d0">Detail &amp; Sinkron</a>
+                                            <form method="POST" action="{{ route($wargaRoutePrefix . '.dashboard.action') }}" onsubmit="return confirm('Apakah Anda yakin ingin menghapus dataset ini?');" class="inline">
+                                                @csrf
+                                                <input type="hidden" name="action" value="delete">
+                                                <input type="hidden" name="filename" value="{{ $file['filename'] }}">
+                                                <button type="submit" class="btn btn-danger btn-sm">✕</button>
+                                            </form>
+                                        </div>
+                                    @endif
                                 </td>
                             </tr>
                         @empty
@@ -450,6 +464,7 @@
             </div>
         </div>
 
+        @unless($isReadOnly)
         {{-- COLLAPSIBLE ADD RESIDENT ANTI-DUPLICATE FORM --}}
         <div id="modal-add-resident" class="hidden g-card fade-in" style="box-shadow:0 10px 25px rgba(0,0,0,.08)">
             <div class="g-card-header">
@@ -460,7 +475,7 @@
                 <button type="button" onclick="document.getElementById('modal-add-resident').classList.add('hidden')" class="btn btn-sm" style="background:rgba(255,255,255,.15);color:#fff;border-color:rgba(255,255,255,.25)">✕ Tutup</button>
             </div>
 
-            <form method="POST" action="{{ route('admin.warga.dashboard.action') }}" class="p-6 space-y-4">
+            <form method="POST" action="{{ route($wargaRoutePrefix . '.dashboard.action') }}" class="p-6 space-y-4">
                 @csrf
                 <input type="hidden" name="action" value="add_resident">
                 <input type="hidden" name="jumlah_jiwa" value="1">
@@ -536,6 +551,7 @@
                 </div>
             </form>
         </div>
+        @endunless
     </div>
 
     <script>

@@ -1,3 +1,8 @@
+@php
+    $routePrefix = $routePrefix ?? 'staf.template_surat';
+    $dashboardRoute = auth()->user()?->role === 'staf_desa' ? 'staf.dashboard' : 'admin.dashboard';
+@endphp
+
 <x-app-layout>
     <x-slot name="header">Edit Template Surat</x-slot>
 
@@ -33,13 +38,13 @@
 
     <div class="mb-4 flex items-center justify-between">
         <nav class="flex items-center gap-2 text-sm">
-            <a href="{{ route('admin.dashboard') }}" class="text-gray-400 hover:text-green-700">Dashboard</a>
+            <a href="{{ route($dashboardRoute) }}" class="text-gray-400 hover:text-green-700">Dashboard</a>
             <span class="text-gray-300">/</span>
-            <a href="{{ route('admin.template_surat.index') }}" class="text-gray-400 hover:text-green-700">Template Surat</a>
+            <a href="{{ route($routePrefix . '.index') }}" class="text-gray-400 hover:text-green-700">Template Surat</a>
             <span class="text-gray-300">/</span>
             <span class="font-semibold text-gray-700">Edit Template</span>
         </nav>
-        <a href="{{ route('admin.template_surat.index') }}" class="btn btn-outline">← Kembali</a>
+        <a href="{{ route($routePrefix . '.index') }}" class="btn btn-outline">← Kembali</a>
     </div>
 
     @if($errors->any())
@@ -59,7 +64,7 @@
                 </div>
             </div>
 
-            <form id="templateForm" action="{{ route('admin.template_surat.update', $template->id_template_surat) }}" method="POST" class="p-6 space-y-4">
+            <form id="templateForm" action="{{ route($routePrefix . '.update', $template->id_template_surat) }}" method="POST" class="p-6 space-y-4">
                 @csrf @method('PATCH')
                 <div>
                     <label class="f-label">Nama Surat *</label>

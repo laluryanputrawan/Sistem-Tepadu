@@ -1,3 +1,8 @@
+@php
+    $routePrefix = $routePrefix ?? 'staf.jenis_surat';
+    $isReadOnly = $isReadOnly ?? false;
+@endphp
+
 <x-app-layout>
     <x-slot name="header">Daftar Jenis Surat</x-slot>
 
@@ -12,16 +17,18 @@
         <div class="g-card-header">
             <div>
                 <h3>Daftar Jenis Surat</h3>
-                <p>Kelola jenis-jenis surat yang dapat diterbitkan desa</p>
+                <p>{{ $isReadOnly ? 'Lihat daftar jenis surat yang dapat diterbitkan desa (dikelola Staf Desa)' : 'Kelola jenis-jenis surat yang dapat diterbitkan desa' }}</p>
             </div>
-            <a href="{{ route('admin.jenis_surat.create') }}" class="btn btn-yellow">
-                <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-                Tambah Jenis Surat
-            </a>
+            @unless($isReadOnly)
+                <a href="{{ route($routePrefix . '.create') }}" class="btn btn-yellow">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                    Tambah Jenis Surat
+                </a>
+            @endunless
         </div>
 
         <div style="padding:14px 18px;border-bottom:1px solid #f3f4f6">
-            <form method="GET" action="{{ route('admin.jenis_surat.index') }}" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+            <form method="GET" action="{{ route($routePrefix . '.index') }}" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
                 <div style="position:relative;flex:1;min-width:200px">
                     <span style="position:absolute;left:10px;top:50%;transform:translateY(-50%);color:#9ca3af">
                         <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -33,7 +40,7 @@
                 </div>
                 <button type="submit" class="btn btn-primary">Cari</button>
                 @if($search)
-                    <a href="{{ route('admin.jenis_surat.index') }}" class="btn btn-outline">Reset</a>
+                    <a href="{{ route($routePrefix . '.index') }}" class="btn btn-outline">Reset</a>
                 @endif
             </form>
 
@@ -51,7 +58,9 @@
                         <th style="width:40px">No</th>
                         <th style="width:140px">Kode Surat</th>
                         <th>Nama Surat</th>
-                        <th style="text-align:center;width:160px">Aksi</th>
+                        @unless($isReadOnly)
+                            <th style="text-align:center;width:160px">Aksi</th>
+                        @endunless
                     </tr>
                 </thead>
                 <tbody>
@@ -60,19 +69,21 @@
                             <td style="color:#9ca3af;font-weight:600">{{ $jenisSurats->firstItem() + $i }}</td>
                             <td><span class="badge-green">{{ $j->kode_surat }}</span></td>
                             <td style="font-weight:500;color:#111827">{{ $j->nama_surat }}</td>
-                            <td style="text-align:center">
-                                <div style="display:flex;align-items:center;justify-content:center;gap:8px">
-                                    <a href="{{ route('admin.jenis_surat.edit', $j->id_jenis_surat) }}" class="btn btn-sm btn-primary">Edit</a>
-                                    <form action="{{ route('admin.jenis_surat.destroy', $j->id_jenis_surat) }}" method="POST" onsubmit="return confirm('Hapus jenis surat ini?')">
-                                        @csrf @method('DELETE')
-                                        <button type="submit" class="btn btn-sm btn-danger">Hapus</button>
-                                    </form>
-                                </div>
-                            </td>
+                            @unless($isReadOnly)
+                                <td style="text-align:center">
+                                    <div style="display:flex;align-items:center;justify-content:center;gap:8px">
+                                        <a href="{{ route($routePrefix . '.edit', $j->id_jenis_surat) }}" class="btn btn-sm btn-primary">Edit</a>
+                                        <form action="{{ route($routePrefix . '.destroy', $j->id_jenis_surat) }}" method="POST" onsubmit="return confirm('Hapus jenis surat ini?')">
+                                            @csrf @method('DELETE')
+                                            <button type="submit" class="btn btn-sm btn-danger">Hapus</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            @endunless
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="4" style="text-align:center;padding:60px 0;color:#9ca3af">
+                            <td colspan="{{ $isReadOnly ? 3 : 4 }}" style="text-align:center;padding:60px 0;color:#9ca3af">
                                 <p style="font-weight:600;color:#6b7280">Belum ada jenis surat</p>
                             </td>
                         </tr>

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\AdminUser;
 use App\Models\JenisSurat;
 use App\Models\Penduduk;
 use App\Models\PengajuanSurat;
@@ -15,25 +16,27 @@ class SistemSuratAdminTest extends TestCase
 {
     use RefreshDatabase;
 
-    private User $admin;
+    private AdminUser $admin;
+    private User $stafDesa;
 
     protected function setUp(): void
     {
         parent::setUp();
         $this->seed();
-        $this->admin = User::where('email', 'admin@desa.com')->firstOrFail();
+        $this->admin = AdminUser::where('email', 'admin@desa.com')->firstOrFail();
+        $this->stafDesa = User::where('email', 'stafdesa@desa.com')->firstOrFail();
     }
 
     public function test_admin_can_access_all_karombo_master_pages(): void
     {
-        $this->actingAs($this->admin)->get(route('admin.dashboard'))->assertOk();
-        $this->actingAs($this->admin)->get(route('admin.jenis_surat.index'))->assertOk()->assertSee('SKD');
-        $this->actingAs($this->admin)->get(route('admin.template_surat.index'))->assertOk();
-        $this->actingAs($this->admin)->get(route('admin.kop_surat.edit'))->assertOk();
-        $this->actingAs($this->admin)->get(route('admin.tanda_tangan.edit'))->assertOk();
-        $this->actingAs($this->admin)->get(route('admin.users.index'))->assertOk();
-        $this->actingAs($this->admin)->get(route('admin.pengajuan_surat.index'))->assertOk();
-        $this->actingAs($this->admin)->get(route('admin.laporan.index'))->assertOk();
+        $this->actingAs($this->admin, 'admin')->get(route('admin.dashboard'))->assertOk();
+        $this->actingAs($this->admin, 'admin')->get(route('admin.jenis_surat.index'))->assertOk()->assertSee('SKD');
+        $this->actingAs($this->admin, 'admin')->get(route('admin.template_surat.index'))->assertOk();
+        $this->actingAs($this->admin, 'admin')->get(route('admin.kop_surat.edit'))->assertOk();
+        $this->actingAs($this->admin, 'admin')->get(route('admin.tanda_tangan.edit'))->assertOk();
+        $this->actingAs($this->admin, 'admin')->get(route('admin.users.index'))->assertOk();
+        $this->actingAs($this->admin, 'admin')->get(route('admin.pengajuan_surat.index'))->assertOk();
+        $this->actingAs($this->admin, 'admin')->get(route('admin.laporan.index'))->assertOk();
     }
 
     public function test_admin_can_create_and_approve_letter_generating_pdf_and_qr_verification(): void
@@ -58,7 +61,7 @@ class SistemSuratAdminTest extends TestCase
 
         $jenisSkd = JenisSurat::where('kode_surat', 'SKD')->firstOrFail();
 
-        $this->actingAs($this->admin)->post(route('admin.pengajuan_surat.store'), [
+        $this->actingAs($this->admin, 'admin')->post(route('admin.pengajuan_surat.store'), [
             'id_penduduk'        => $penduduk->id_penduduk,
             'id_jenis_surat'     => $jenisSkd->id_jenis_surat,
             'nama'               => $penduduk->nama,
@@ -121,7 +124,7 @@ class SistemSuratAdminTest extends TestCase
         $tahun = now()->year;
 
         // Verifikasi Cetak Laporan Print View
-        $this->actingAs($this->admin)
+        $this->actingAs($this->admin, 'admin')
             ->get(route('admin.laporan.cetak', ['bulan' => $bulan, 'tahun' => $tahun]))
             ->assertOk()
             ->assertSee('Laporan Bulanan Pengajuan Surat')
@@ -129,7 +132,7 @@ class SistemSuratAdminTest extends TestCase
             ->assertSee(str_pad((string) $bulan, 2, '0', STR_PAD_LEFT) . '/LAP-SURAT/' . $tahun);
 
         // Verifikasi Ekspor Excel/CSV Laporan
-        $csvResponse = $this->actingAs($this->admin)
+        $csvResponse = $this->actingAs($this->admin, 'admin')
             ->get(route('admin.laporan.excel', ['bulan' => $bulan, 'tahun' => $tahun]));
 
         $csvResponse->assertOk();
@@ -145,27 +148,67 @@ class SistemSuratAdminTest extends TestCase
     {
         Storage::fake('public');
 
-        // Login flow
+        // Login flow Admin via Single Login 1 Pintu
         $this->post(route('login.post'), [
-            'email'    => 'admin@desa.com',
-            'password' => 'password',
+            'identifier' => 'admin@desa.com',
+            'secret'     => 'password',
         ])->assertRedirect(route('admin.dashboard'));
 
-        // CRUD Jenis Surat & Kop Surat & Tanda Tangan
-        $this->actingAs($this->admin)->post(route('admin.jenis_surat.store'), [
+        // CRUD Jenis Surat & Template Surat oleh Staf Desa (Admin read-only)
+        $this->actingAs($this->admin, 'admin')
+            ->get(route('admin.jenis_surat.index'))
+            ->assertOk()
+            ->assertDontSee('Tambah Jenis Surat');
+
+        $this->actingAs($this->stafDesa)
+            ->get(route('staf.jenis_surat.create'))
+            ->assertOk();
+
+        $this->actingAs($this->stafDesa)->post(route('staf.jenis_surat.store'), [
             'kode_surat' => 'SK-TEST',
             'nama_surat' => 'Surat Keterangan Pengujian',
-        ])->assertRedirect(route('admin.jenis_surat.index'));
+        ])->assertRedirect(route('staf.jenis_surat.index'));
         $this->assertDatabaseHas('jenis_surats', ['kode_surat' => 'SK-TEST']);
 
-        $this->actingAs($this->admin)->patch(route('admin.kop_surat.update'), [
+        $jenisBaru = JenisSurat::where('kode_surat', 'SK-TEST')->firstOrFail();
+
+        $this->actingAs($this->stafDesa)->post(route('staf.template_surat.store'), [
+            'nama_surat'     => 'Template Uji Staf',
+            'judul_surat'    => 'SURAT UJI',
+            'id_jenis_surat' => $jenisBaru->id_jenis_surat,
+            'isi_pembuka'    => 'Dengan ini menerangkan bahwa:',
+            'isi_penutup'    => 'Demikian surat uji ini.',
+            'status'         => 'Aktif',
+        ])->assertRedirect(route('staf.template_surat.index'));
+        $this->assertDatabaseHas('template_surats', ['nama_surat' => 'Template Uji Staf']);
+
+        $templateBaru = \App\Models\TemplateSurat::where('nama_surat', 'Template Uji Staf')->firstOrFail();
+
+        // Admin hanya bisa melihat daftar dan detail pratinjau template (read-only)
+        $this->actingAs($this->admin, 'admin')
+            ->get(route('admin.template_surat.index'))
+            ->assertOk()
+            ->assertDontSee('Tambah Template')
+            ->assertSee('Lihat Detail');
+
+        $this->actingAs($this->admin, 'admin')
+            ->get(route('admin.template_surat.show', $templateBaru->id_template_surat))
+            ->assertOk()
+            ->assertSee('Template Uji Staf');
+
+        // Admin tidak bisa mengakses form/aksi mutasi milik Staf Desa
+        $this->actingAs($this->admin, 'admin')
+            ->get(route('staf.template_surat.create'))
+            ->assertRedirect(route('admin.dashboard'));
+
+        $this->actingAs($this->admin, 'admin')->patch(route('admin.kop_surat.update'), [
             'baris_1' => 'PEMERINTAH KABUPATEN DOMPU',
             'baris_2' => 'KECAMATAN PEKAT',
             'baris_3' => 'KANTOR DESA KAROMBO',
             'baris_4' => 'Jalan Lintas Tambora',
         ])->assertRedirect(route('admin.kop_surat.edit'));
 
-        $this->actingAs($this->admin)->patch(route('admin.tanda_tangan.update'), [
+        $this->actingAs($this->admin, 'admin')->patch(route('admin.tanda_tangan.update'), [
             'nama' => 'H. Ahmad Karombo',
             'nipd' => '198001012010011001',
         ])->assertRedirect(route('admin.tanda_tangan.edit'));
@@ -182,7 +225,7 @@ class SistemSuratAdminTest extends TestCase
         ]);
         $skm = JenisSurat::where('kode_surat', 'SKM')->firstOrFail();
 
-        $this->actingAs($this->admin)->post(route('admin.pengajuan_surat.store'), [
+        $this->actingAs($this->admin, 'admin')->post(route('admin.pengajuan_surat.store'), [
             'id_penduduk'        => $penduduk->id_penduduk,
             'id_jenis_surat'     => $skm->id_jenis_surat,
             'nama'               => $penduduk->nama,
@@ -202,7 +245,7 @@ class SistemSuratAdminTest extends TestCase
         $pengajuan = PengajuanSurat::where('id_jenis_surat', $skm->id_jenis_surat)->firstOrFail();
         $this->assertSame('Menunggu', $pengajuan->status);
 
-        $this->actingAs($this->admin)->put(route('admin.pengajuan_surat.verify', $pengajuan->id_pengajuan_surat), [
+        $this->actingAs($this->admin, 'admin')->put(route('admin.pengajuan_surat.verify', $pengajuan->id_pengajuan_surat), [
             'status' => 'Disetujui',
         ])->assertRedirect();
 

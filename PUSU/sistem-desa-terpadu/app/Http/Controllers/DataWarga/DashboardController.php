@@ -5,6 +5,7 @@ namespace App\Http\Controllers\DataWarga;
 use App\Helpers\DataWargaFormat;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\DataWarga\Concerns\HandlesLiveDuplicateCheck;
+use App\Http\Controllers\DataWarga\Concerns\ResolvesWargaRoleContext;
 use App\Repositories\DatasetRepository;
 use App\Repositories\ResidentRepository;
 use App\Services\ResidentService;
@@ -14,6 +15,7 @@ use Illuminate\Http\Request;
 class DashboardController extends Controller
 {
     use HandlesLiveDuplicateCheck;
+    use ResolvesWargaRoleContext;
 
     public function __construct(
         private DatasetRepository $datasetRepo,
@@ -59,6 +61,9 @@ class DashboardController extends Controller
         $formattedTotalSize = DataWargaFormat::fileSize((int) ($totalSizeKB * 1024));
         $latestUploadTime = !empty($datasets) ? $datasets[0]['mtime'] : null;
 
+        $wargaRoutePrefix = $this->wargaRoutePrefix();
+        $isReadOnly = $this->isWargaReadOnly();
+
         return view('data-warga.dashboard', compact(
             'searchedNikQuery',
             'searchResultsList',
@@ -74,19 +79,23 @@ class DashboardController extends Controller
             'datasets',
             'totalDatasets',
             'formattedTotalSize',
-            'latestUploadTime'
+            'latestUploadTime',
+            'wargaRoutePrefix',
+            'isReadOnly'
         ));
     }
 
     public function action(Request $request)
     {
+        $this->abortIfWargaReadOnly();
+        $dashboardRoute = $this->wargaRoutePrefix() . '.dashboard';
         $action = $request->input('action');
 
         try {
             if ($action === 'delete') {
                 $filename = (string) $request->input('filename', '');
                 if ($this->datasetRepo->deleteDataset($filename)) {
-                    return redirect()->route('admin.warga.dashboard')->with([
+                    return redirect()->route($dashboardRoute)->with([
                         'dw_message'     => "File dataset <strong>" . e($filename) . '</strong> berhasil dihapus.',
                         'dw_status'      => true,
                         'dw_status_type' => 'success',
@@ -95,7 +104,7 @@ class DashboardController extends Controller
             } elseif ($action === 'delete_resident') {
                 $id = (int) $request->input('id', 0);
                 if ($id > 0 && $this->residentService->deleteResident($id)) {
-                    return redirect()->route('admin.warga.dashboard')->with([
+                    return redirect()->route($dashboardRoute)->with([
                         'dw_message'     => 'Data penduduk berhasil dihapus dari database.',
                         'dw_status'      => true,
                         'dw_status_type' => 'success',
@@ -104,20 +113,20 @@ class DashboardController extends Controller
             } elseif ($action === 'add_resident') {
                 $res = $this->residentService->processSaveResident($request->all());
 
-                return redirect()->route('admin.warga.dashboard')->with([
+                return redirect()->route($dashboardRoute)->with([
                     'dw_message'     => $res['message'],
                     'dw_status'      => true,
                     'dw_status_type' => $res['status_type'],
                 ]);
             }
         } catch (Exception $e) {
-            return redirect()->route('admin.warga.dashboard')->with([
+            return redirect()->route($dashboardRoute)->with([
                 'dw_message'     => $e->getMessage(),
                 'dw_status'      => false,
                 'dw_status_type' => 'danger',
             ]);
         }
 
-        return redirect()->route('admin.warga.dashboard');
+        return redirect()->route($dashboardRoute);
     }
 }

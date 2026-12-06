@@ -5,6 +5,7 @@ namespace App\Http\Controllers\DataWarga;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\DataWarga\Concerns\BuildsResidentListData;
 use App\Http\Controllers\DataWarga\Concerns\HandlesLiveDuplicateCheck;
+use App\Http\Controllers\DataWarga\Concerns\ResolvesWargaRoleContext;
 use App\Models\Penduduk;
 use App\Repositories\ResidentRepository;
 use App\Services\ResidentService;
@@ -16,6 +17,7 @@ class ResidentController extends Controller
 {
     use BuildsResidentListData;
     use HandlesLiveDuplicateCheck;
+    use ResolvesWargaRoleContext;
 
     public function __construct(
         private ResidentRepository $residentRepo,
@@ -39,56 +41,68 @@ class ResidentController extends Controller
             return $this->handleLiveDuplicateCheck($request, $this->residentRepo);
         }
 
-        // Handle GET delete / delete_all for 1:1 parity with reference links
+        $wargaRoutePrefix = $this->wargaRoutePrefix();
+        $listRoute = $wargaRoutePrefix . '.list';
+        $isReadOnly = $this->isWargaReadOnly();
+
+        // Handle GET delete / delete_all (hanya untuk Staf Desa)
         $action = $request->query('action');
         if ($action === 'delete' && $request->query('id')) {
+            $this->abortIfWargaReadOnly();
+
             try {
                 $this->residentService->deleteResident((int) $request->query('id'));
 
-                return redirect()->route('admin.warga.list', $request->except(['action', 'id']))
+                return redirect()->route($listRoute, $request->except(['action', 'id']))
                     ->with('dw_success', 'Data penduduk berhasil dihapus.');
             } catch (Exception $e) {
-                return redirect()->route('admin.warga.list', $request->except(['action', 'id']))
+                return redirect()->route($listRoute, $request->except(['action', 'id']))
                     ->with('dw_error', 'Gagal menghapus data: ' . $e->getMessage());
             }
         }
 
         if ($action === 'delete_all' && $request->query('confirm') === 'yes') {
+            $this->abortIfWargaReadOnly();
+
             try {
                 $this->residentService->deleteAllResidents();
 
-                return redirect()->route('admin.warga.list')
+                return redirect()->route($listRoute)
                     ->with('dw_success', 'Semua data penduduk berhasil dihapus.');
             } catch (Exception $e) {
-                return redirect()->route('admin.warga.list')
+                return redirect()->route($listRoute)
                     ->with('dw_error', 'Gagal menghapus semua data: ' . $e->getMessage());
             }
         }
 
         $editData = null;
-        if ($action === 'edit' && $request->query('id')) {
-            $editData = $this->residentRepo->findById((int) $request->query('id'));
-        } elseif ($request->query('edit_id')) {
-            $editData = $this->residentRepo->findById((int) $request->query('edit_id'));
+        if (!$isReadOnly) {
+            if ($action === 'edit' && $request->query('id')) {
+                $editData = $this->residentRepo->findById((int) $request->query('id'));
+            } elseif ($request->query('edit_id')) {
+                $editData = $this->residentRepo->findById((int) $request->query('edit_id'));
+            }
         }
 
         $viewData = $this->buildResidentListViewData($request, $this->residentRepo);
         $viewData['editData'] = $editData;
-        $viewData['wargaRoutePrefix'] = 'admin.warga';
-        $viewData['isReadOnly'] = false;
+        $viewData['wargaRoutePrefix'] = $wargaRoutePrefix;
+        $viewData['isReadOnly'] = $isReadOnly;
 
         return view('data-warga.list', $viewData);
     }
 
     public function action(Request $request)
     {
+        $this->abortIfWargaReadOnly();
+        $listRoute = $this->wargaRoutePrefix() . '.list';
         $action = $request->input('action');
 
         try {
             if ($action === 'add') {
                 $res = $this->residentService->processSaveResident($request->all(), null);
 
-                return redirect()->route('admin.warga.list', $request->query())
+                return redirect()->route($listRoute, $request->query())
                     ->with($res['status_type'] === 'warning' ? 'dw_warning' : 'dw_success', $res['message']);
             }
 
@@ -96,18 +110,19 @@ class ResidentController extends Controller
                 $id = (int) $request->input('id', 0);
                 $res = $this->residentService->processSaveResident($request->all(), $id);
 
-                return redirect()->route('admin.warga.list', $request->except(['action', 'id', 'edit_id']))
+                return redirect()->route($listRoute, $request->except(['action', 'id', 'edit_id']))
                     ->with($res['status_type'] === 'warning' ? 'dw_warning' : 'dw_success', $res['message']);
             }
         } catch (Exception $e) {
             return redirect()->back()->withInput()->with('dw_error', $e->getMessage());
         }
 
-        return redirect()->route('admin.warga.list');
+        return redirect()->route($listRoute);
     }
 
     public function tandaiPindah(Request $request, string $id)
     {
+        $this->abortIfWargaReadOnly();
         $request->validate([
             'alamat_tujuan_pindah' => 'required|string|max:255',
             'tanggal_pindah'       => 'required|date',
@@ -129,12 +144,13 @@ class ResidentController extends Controller
             DB::table('sessions')->where('user_id', $penduduk->user->id_user)->delete();
         }
 
-        return redirect()->route('admin.warga.list')
+        return redirect()->route($this->wargaRoutePrefix() . '.list')
             ->with('dw_success', "Warga <strong>" . e($penduduk->nama) . '</strong> telah ditandai sebagai Pindah.');
     }
 
     public function batalkanPindah(string $id)
     {
+        $this->abortIfWargaReadOnly();
         $penduduk = Penduduk::findOrFail($id);
         $penduduk->update([
             'status_warga'         => 'Aktif',
@@ -143,7 +159,7 @@ class ResidentController extends Controller
             'keterangan_pindah'    => null,
         ]);
 
-        return redirect()->route('admin.warga.list')
+        return redirect()->route($this->wargaRoutePrefix() . '.list')
             ->with('dw_success', "Status warga <strong>" . e($penduduk->nama) . '</strong> telah dikembalikan ke Aktif.');
     }
 }

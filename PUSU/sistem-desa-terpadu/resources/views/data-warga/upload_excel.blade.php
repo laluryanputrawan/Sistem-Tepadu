@@ -1,4 +1,7 @@
 <x-app-layout>
+    @php
+        $wargaRoutePrefix = $wargaRoutePrefix ?? 'staf.warga';
+    @endphp
     <x-slot name="header">Upload Dataset Excel</x-slot>
     @include('data-warga.partials.assets')
 
@@ -9,10 +12,10 @@
                     <h3>Upload &amp; Kelola Dataset Excel</h3>
                     <p>Unggah dan kelola dataset file Excel (.xlsx / .xls) di server</p>
                 </div>
-                <a href="{{ route('admin.warga.dashboard') }}" class="btn btn-outline btn-sm">← Kembali ke Beranda</a>
+                <a href="{{ route($wargaRoutePrefix . '.dashboard') }}" class="btn btn-outline btn-sm">← Kembali ke Beranda</a>
             </div>
 
-            <form action="{{ route('admin.warga.upload.store') }}" method="POST" enctype="multipart/form-data" class="p-6 space-y-5" id="upload-form">
+            <form action="{{ route($wargaRoutePrefix . '.upload.store') }}" method="POST" enctype="multipart/form-data" class="p-6 space-y-5" id="upload-form">
                 @csrf
                 <div id="drop-zone" class="dropzone-area">
                     <input type="file" name="excel_files[]" id="file-input" accept=".xlsx, .xls" multiple class="dropzone-input">
@@ -96,11 +99,11 @@
                             </div>
 
                             <div class="flex items-center gap-2">
-                                <a href="{{ route('admin.warga.dataset', ['id' => $item['filename']]) }}" class="btn btn-primary text-xs py-1 px-3 flex items-center gap-1">
+                                <a href="{{ route($wargaRoutePrefix . '.dataset', ['id' => $item['filename']]) }}" class="btn btn-primary text-xs py-1 px-3 flex items-center gap-1">
                                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
                                     Detail &amp; Sync
                                 </a>
-                                <form action="{{ route('admin.warga.upload.store') }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus dataset {{ $item['filename'] }} dari server?');">
+                                <form action="{{ route($wargaRoutePrefix . '.upload.store') }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus dataset {{ $item['filename'] }} dari server?');">
                                     @csrf
                                     <input type="hidden" name="action" value="delete">
                                     <input type="hidden" name="filename" value="{{ $item['filename'] }}">

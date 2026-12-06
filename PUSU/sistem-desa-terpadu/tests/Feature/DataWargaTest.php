@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\AdminUser;
 use App\Models\Penduduk;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -15,13 +16,15 @@ class DataWargaTest extends TestCase
 {
     use RefreshDatabase;
 
-    private User $admin;
+    private AdminUser $admin;
+    private User $stafDesa;
 
     protected function setUp(): void
     {
         parent::setUp();
         $this->seed();
-        $this->admin = User::where('email', 'admin@desa.com')->firstOrFail();
+        $this->admin = AdminUser::where('email', 'admin@desa.com')->firstOrFail();
+        $this->stafDesa = User::where('email', 'stafdesa@desa.com')->firstOrFail();
 
         // Bersihkan dataset test di storage/app/datasets agar isolasi terjamin
         $dir = rtrim(config('excel.upload_dir'), '/');
@@ -52,14 +55,21 @@ class DataWargaTest extends TestCase
             'status_dalam_keluarga' => 'KEPALA KELUARGA',
         ]);
 
-        $this->actingAs($this->admin)
-            ->get(route('admin.warga.dashboard', ['search_nik' => 'Budi']))
+        $this->actingAs($this->stafDesa)
+            ->get(route('staf.warga.dashboard', ['search_nik' => 'Budi']))
             ->assertOk()
             ->assertSee('Budi Santoso', false)
             ->assertSee('PETANI');
 
-        $this->actingAs($this->admin)
-            ->get(route('admin.warga.list', [
+        $this->actingAs($this->admin, 'admin')
+            ->get(route('admin.warga.dashboard', ['search_nik' => 'Budi']))
+            ->assertOk()
+            ->assertSee('Budi Santoso', false)
+            ->assertDontSee('+ Tambah Warga')
+            ->assertDontSee('Unggah Excel');
+
+        $this->actingAs($this->stafDesa)
+            ->get(route('staf.warga.list', [
                 'ajax'   => 'check_duplicate_live',
                 'no_nik' => '5201010101900001',
                 'no_kk'  => '5201010101010001',
@@ -76,7 +86,7 @@ class DataWargaTest extends TestCase
 
     public function test_add_resident_syncs_jumlah_jiwa_and_rejects_duplicate_nik(): void
     {
-        $this->actingAs($this->admin)->post(route('admin.warga.list.action'), [
+        $this->actingAs($this->stafDesa)->post(route('staf.warga.list.action'), [
             'action'                => 'add',
             'no_nik'                => '5201010202900001',
             'no_kk'                 => '5201010202020001',
@@ -86,7 +96,7 @@ class DataWargaTest extends TestCase
             'dusun'                 => 'Karombo',
         ])->assertRedirect();
 
-        $this->actingAs($this->admin)->post(route('admin.warga.list.action'), [
+        $this->actingAs($this->stafDesa)->post(route('staf.warga.list.action'), [
             'action'                => 'add',
             'no_nik'                => '5201010202920002',
             'no_kk'                 => '5201010202020001',
@@ -108,7 +118,7 @@ class DataWargaTest extends TestCase
         ]);
 
         // NIK duplikat harus ditolak
-        $this->actingAs($this->admin)->post(route('admin.warga.list.action'), [
+        $this->actingAs($this->stafDesa)->post(route('staf.warga.list.action'), [
             'action' => 'add',
             'no_nik' => '5201010202900001',
             'nama'   => 'Duplikat NIK',
@@ -134,9 +144,9 @@ class DataWargaTest extends TestCase
 
         $uploadedFile = new UploadedFile($tmpExcel, 'test_warga.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);
 
-        $this->actingAs($this->admin)
-            ->post(route('admin.warga.upload.store'), ['excel_files' => [$uploadedFile]])
-            ->assertRedirect(route('admin.warga.upload'))
+        $this->actingAs($this->stafDesa)
+            ->post(route('staf.warga.upload.store'), ['excel_files' => [$uploadedFile]])
+            ->assertRedirect(route('staf.warga.upload'))
             ->assertSessionHas('dw_upload_status', true);
 
         $datasets = app(\App\Repositories\DatasetRepository::class)->getDatasets();
@@ -144,15 +154,15 @@ class DataWargaTest extends TestCase
         $filename = $datasets[0]['filename'];
 
         // Preview dataset harus mendeteksi forward-fill No KK & Dusun pada baris ke-2
-        $this->actingAs($this->admin)
-            ->get(route('admin.warga.dataset', ['id' => $filename]))
+        $this->actingAs($this->stafDesa)
+            ->get(route('staf.warga.dataset', ['id' => $filename]))
             ->assertOk()
             ->assertSee('Warga Satu')
             ->assertSee('Warga Dua');
 
         // Mass Sync ke database
-        $syncResponse = $this->actingAs($this->admin)
-            ->post(route('admin.warga.dataset.action', ['id' => $filename]), ['action' => 'upload_excel_json']);
+        $syncResponse = $this->actingAs($this->stafDesa)
+            ->post(route('staf.warga.dataset.action', ['id' => $filename]), ['action' => 'upload_excel_json']);
         $syncResponse->assertRedirect();
         $this->assertTrue((bool) session('dw_dataset_status'), (string) session('dw_dataset_message'));
 
@@ -162,9 +172,10 @@ class DataWargaTest extends TestCase
             'dusun'  => 'Karombo',
         ]);
 
-        // Verifikasi Export .xlsx identik dengan referensi
-        $response = $this->actingAs($this->admin)->get(route('admin.warga.export'));
+        // Verifikasi Export .xlsx identik dengan referensi (dapat diunduh Staf Desa & Admin read-only)
+        $response = $this->actingAs($this->stafDesa)->get(route('staf.warga.export'));
         $response->assertOk();
+        $this->actingAs($this->admin, 'admin')->get(route('admin.warga.export'))->assertOk();
         $exportedFile = $response->getFile()->getPathname();
 
         $exportedSpreadsheet = IOFactory::load($exportedFile);
@@ -200,8 +211,8 @@ class DataWargaTest extends TestCase
             'jenis_kelamin' => 'Perempuan',
         ]);
 
-        // Tandai pindah & batalkan pindah
-        $this->actingAs($this->admin)->post(route('admin.warga.pindah', $w1->id_penduduk), [
+        // Tandai pindah & batalkan pindah (khusus Staf Desa)
+        $this->actingAs($this->stafDesa)->post(route('staf.warga.pindah', $w1->id_penduduk), [
             'alamat_tujuan_pindah' => 'Mataram',
             'tanggal_pindah'       => '2026-12-01',
             'keterangan_pindah'    => 'Pindah kerja',
@@ -213,7 +224,7 @@ class DataWargaTest extends TestCase
             'alamat_tujuan_pindah' => 'Mataram',
         ]);
 
-        $this->actingAs($this->admin)->patch(route('admin.warga.batalkan-pindah', $w1->id_penduduk))
+        $this->actingAs($this->stafDesa)->patch(route('staf.warga.batalkan-pindah', $w1->id_penduduk))
             ->assertRedirect();
 
         $this->assertDatabaseHas('penduduks', [
@@ -222,15 +233,61 @@ class DataWargaTest extends TestCase
         ]);
 
         // Filter duplikat pada list & export
-        $this->actingAs($this->admin)
-            ->get(route('admin.warga.list', ['filter_duplicate' => 1]))
+        $this->actingAs($this->stafDesa)
+            ->get(route('staf.warga.list', ['filter_duplicate' => 1]))
             ->assertOk()
             ->assertSee('Nama Kembar');
 
         // Export dengan nama duplikat -> warna kuning FFEB9C di kolom D (nama)
-        $response = $this->actingAs($this->admin)->get(route('admin.warga.export', ['highlight_duplicates' => '1']));
+        $response = $this->actingAs($this->stafDesa)->get(route('staf.warga.export', ['highlight_duplicates' => '1']));
         $response->assertOk();
         $exportedSheet = IOFactory::load($response->getFile()->getPathname())->getActiveSheet();
         $this->assertSame('FFEB9C', $exportedSheet->getStyle('D2')->getFill()->getStartColor()->getRGB());
+    }
+
+    public function test_staf_desa_login_and_exclusive_warga_permissions_vs_admin_readonly(): void
+    {
+        $resident = Penduduk::create([
+            'no_nik'        => '5201013333900001',
+            'no_kk'         => '5201013333000001',
+            'nama'          => 'Warga Uji Akses',
+            'jenis_kelamin' => 'Laki-laki',
+        ]);
+
+        // Login Staf Desa via single login /login mengarah ke /staf-desa/dashboard
+        $this->post(route('login.post'), [
+            'identifier' => 'stafdesa@desa.com',
+            'secret'     => 'password123',
+        ])->assertRedirect(route('staf.dashboard', [], false));
+
+        $this->assertAuthenticatedAs($this->stafDesa, 'web');
+
+        // Staf Desa tidak bisa mengakses panel admin surat
+        $this->get(route('admin.dashboard'))->assertRedirect(route('staf.dashboard'));
+        $this->get(route('admin.pengajuan_surat.index'))->assertRedirect(route('staf.dashboard'));
+
+        // Admin bisa melihat Data Penduduk (read-only), tidak ada tombol Tambah/Edit/Hapus
+        $this->actingAs($this->admin, 'admin')
+            ->get(route('admin.warga.list'))
+            ->assertOk()
+            ->assertSee('Warga Uji Akses')
+            ->assertDontSee('Hapus Semua Data');
+
+        // Admin dilarang menghapus lewat query GET ?action=delete ataupun ?action=delete_all
+        $this->actingAs($this->admin, 'admin')
+            ->get(route('admin.warga.list', ['action' => 'delete', 'id' => $resident->id_penduduk]))
+            ->assertForbidden();
+
+        $this->actingAs($this->admin, 'admin')
+            ->get(route('admin.warga.list', ['action' => 'delete_all', 'confirm' => 'yes']))
+            ->assertForbidden();
+
+        // Admin diarahkan keluar jika mengakses rute staf-desa
+        $this->actingAs($this->admin, 'admin')
+            ->post(route('staf.warga.list.action'), ['action' => 'add', 'no_nik' => '5201014444900001', 'nama' => 'Bypass'])
+            ->assertRedirect(route('admin.dashboard'));
+
+        $this->assertDatabaseHas('penduduks', ['no_nik' => '5201013333900001']);
+        $this->assertDatabaseMissing('penduduks', ['no_nik' => '5201014444900001']);
     }
 }

@@ -36,15 +36,13 @@
                     </div>
                 </div>
                 <div class="flex items-center space-x-3">
-                    @auth
-                        @if(auth()->user()->role === 'admin')
-                            <a href="{{ route('admin.dashboard') }}" class="bg-yellow-400 text-green-900 px-4 py-2 rounded-lg text-sm font-semibold hover:bg-yellow-300 transition">Dashboard Admin</a>
-                        @else
-                            <a href="{{ route('dashboard') }}" class="bg-yellow-400 text-green-900 px-4 py-2 rounded-lg text-sm font-semibold hover:bg-yellow-300 transition">Dashboard Saya</a>
-                        @endif
+                    @if(auth('admin')->check())
+                        <a href="{{ route('admin.dashboard') }}" class="bg-yellow-400 text-green-900 px-4 py-2 rounded-lg text-sm font-semibold hover:bg-yellow-300 transition">Dashboard</a>
+                    @elseif(auth('web')->check())
+                        <a href="{{ route('dashboard') }}" class="bg-yellow-400 text-green-900 px-4 py-2 rounded-lg text-sm font-semibold hover:bg-yellow-300 transition">Dashboard</a>
                     @else
-                        <a href="{{ route('login.masyarakat') }}" class="bg-yellow-400 text-green-900 px-4 py-2 rounded-lg text-sm font-semibold hover:bg-yellow-300 transition">Login Warga</a>
-                    @endauth
+                        <a href="{{ route('login') }}" class="bg-yellow-400 text-green-900 px-4 py-2 rounded-lg text-sm font-semibold hover:bg-yellow-300 transition">Masuk</a>
+                    @endif
                 </div>
             </div>
         </div>
@@ -104,13 +102,13 @@
                     {{ $portal->hero_deskripsi }}
                 </p>
             @endif
-            @guest
+            @if(!auth('web')->check() && !auth('admin')->check())
                 <div class="flex flex-col sm:flex-row gap-4 justify-center">
-                    <a href="{{ route('login.masyarakat') }}" class="bg-yellow-400 text-green-900 px-8 py-3 rounded-lg font-semibold text-lg hover:bg-yellow-300 transition shadow-lg">
-                        Login Warga
+                    <a href="{{ route('login') }}" class="bg-yellow-400 text-green-900 px-8 py-3 rounded-lg font-semibold text-lg hover:bg-yellow-300 transition shadow-lg">
+                        Masuk ke Layanan
                     </a>
                 </div>
-            @endguest
+            @endif
         </div>
     </div>
 

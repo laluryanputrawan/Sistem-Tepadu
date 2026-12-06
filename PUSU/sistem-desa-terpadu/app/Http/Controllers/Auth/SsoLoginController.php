@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\AdminUser;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -50,36 +51,50 @@ class SsoLoginController extends Controller
             ]);
         }
 
-        $user = User::where('email', $email)->first();
+        // Jika email terdaftar sebagai Staf Desa atau Kepala Desa di database utama, login lewat guard web.
+        $staffUser = User::where('email', $email)
+            ->whereIn('role', ['staf_desa', 'kepala_desa'])
+            ->first();
 
-        if ($user && in_array($user->role, ['admin', 'kepala_desa'], true)) {
-            if ($name !== '' && $user->name !== $name) {
-                $user->update(['name' => $name]);
+        if ($staffUser) {
+            if ($name !== '' && $staffUser->name !== $name) {
+                $staffUser->update(['name' => $name]);
             }
-        } elseif (!$user) {
-            $user = User::create([
+
+            if (Auth::guard('admin')->check()) {
+                Auth::guard('admin')->logout();
+            }
+
+            Auth::guard('web')->login($staffUser, $remember);
+            $request->session()->regenerate();
+            $request->session()->forget('url.intended');
+
+            return $staffUser->role === 'kepala_desa'
+                ? redirect(route('kades.dashboard', absolute: false))
+                : redirect(route('staf.dashboard', absolute: false));
+        }
+
+        // Selain itu, autentikasi Admin hanya ke Database Admin terpisah (mysql_admin).
+        $admin = AdminUser::firstOrCreate(
+            ['email' => $email],
+            [
                 'name'     => $name !== '' ? $name : 'Administrator Desa',
-                'email'    => $email,
                 'password' => Hash::make(Str::random(32)),
                 'role'     => 'admin',
-            ]);
-        } else {
-            // Hindari mengubah role user masyarakat; gunakan akun admin utama
-            $user = User::where('role', 'admin')->first();
-            if (!$user) {
-                return redirect()->route('login')->withErrors([
-                    'email' => 'Akun administrator desa tidak ditemukan.',
-                ]);
-            }
+            ]
+        );
+
+        if ($name !== '' && $admin->name !== $name) {
+            $admin->update(['name' => $name]);
         }
 
-        Auth::guard('web')->login($user, $remember);
+        if (Auth::guard('web')->check()) {
+            Auth::guard('web')->logout();
+        }
+
+        Auth::guard('admin')->login($admin, $remember);
         $request->session()->regenerate();
         $request->session()->forget('url.intended');
-
-        if ($user->role === 'kepala_desa') {
-            return redirect(route('kades.dashboard', absolute: false));
-        }
 
         return redirect(route('admin.dashboard', absolute: false));
     }

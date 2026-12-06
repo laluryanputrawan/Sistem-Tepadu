@@ -118,7 +118,7 @@
                 <h2 class="text-base font-bold text-emerald-900">Form Tambah Data Penduduk Baru</h2>
                 <button type="button" onclick="toggleAddForm()" class="text-xs text-emerald-700 hover:underline font-semibold">Tutup Form</button>
             </div>
-            <form method="POST" action="{{ route('admin.warga.list.action', request()->query()) }}" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+            <form method="POST" action="{{ route($wargaRoutePrefix . '.list.action', request()->query()) }}" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                 @csrf
                 <input type="hidden" name="action" value="add">
                 @foreach ($dbFieldOrder as $field)
@@ -209,9 +209,9 @@
             <div class="bg-blue-50 border border-blue-200 rounded-xl p-6 shadow-sm fade-in">
                 <div class="flex justify-between items-center mb-4">
                     <h2 class="text-base font-bold text-blue-900">Edit Data Penduduk (ID: {{ $editData['id'] }})</h2>
-                    <a href="{{ route('admin.warga.list') }}" class="text-xs text-blue-600 hover:underline font-semibold">Tutup Form Edit</a>
+                    <a href="{{ route($wargaRoutePrefix . '.list') }}" class="text-xs text-blue-600 hover:underline font-semibold">Tutup Form Edit</a>
                 </div>
-                <form method="POST" action="{{ route('admin.warga.list.action') }}" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                <form method="POST" action="{{ route($wargaRoutePrefix . '.list.action') }}" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                     @csrf
                     <input type="hidden" name="action" value="update">
                     <input type="hidden" name="id" value="{{ $editData['id'] }}">
@@ -280,7 +280,7 @@
                     @endforeach
                     <div class="col-span-full flex items-center gap-3 mt-2">
                         <button type="submit" class="btn btn-primary text-xs">Simpan Perubahan</button>
-                        <a href="{{ route('admin.warga.list') }}" class="btn btn-secondary text-xs">Batal</a>
+                        <a href="{{ route($wargaRoutePrefix . '.list') }}" class="btn btn-secondary text-xs">Batal</a>
                     </div>
                 </form>
             </div>
@@ -649,7 +649,7 @@
             const modal = document.getElementById('modal-pindah');
             const form = document.getElementById('form-pindah');
             document.getElementById('pindah-nama').textContent = nama;
-            form.action = @js(url('/admin/warga/data')) + '/' + id + '/pindah';
+            form.action = @js(route($wargaRoutePrefix . '.pindah', ['id' => '__ID__'])).replace('__ID__', id);
             modal.classList.remove('hidden');
         }
     </script>

@@ -4,6 +4,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -18,19 +19,15 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => \App\Http\Middleware\RoleMiddleware::class,
         ]);
 
-        $middleware->redirectGuestsTo(function (\Illuminate\Http\Request $request) {
-            if ($request->is('admin') || $request->is('admin/*')) {
-                return route('login');
-            }
-            if ($request->is('kepala-desa') || $request->is('kepala-desa/*')) {
-                return route('landing.petugas');
-            }
-            return route('login.masyarakat');
-        });
+        $middleware->redirectGuestsTo(fn (Request $request) => route('login'));
 
-        $middleware->redirectUsersTo(function (\Illuminate\Http\Request $request) {
-            return match ($request->user()?->role) {
-                'admin'       => route('admin.dashboard'),
+        $middleware->redirectUsersTo(function (Request $request) {
+            if (Auth::guard('admin')->check()) {
+                return route('admin.dashboard');
+            }
+
+            return match (Auth::guard('web')->user()?->role) {
+                'staf_desa'   => route('staf.dashboard'),
                 'kepala_desa' => route('kades.dashboard'),
                 default       => route('dashboard'),
             };

@@ -17,7 +17,7 @@ return new class extends Migration
             $table->string('email', 100)->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
-            $table->enum('role', ['admin', 'masyarakat', 'kepala_desa'])->default('admin');
+            $table->enum('role', ['admin', 'masyarakat', 'kepala_desa', 'staf_desa'])->default('admin');
             $table->unsignedBigInteger('id_penduduk')->nullable();
             $table->rememberToken();
             $table->timestamps();

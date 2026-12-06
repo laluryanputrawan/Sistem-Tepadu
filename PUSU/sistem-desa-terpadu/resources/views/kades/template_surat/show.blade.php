@@ -1,3 +1,8 @@
+@php
+    $routePrefix = $routePrefix ?? 'kades.template_surat';
+    $dashboardRoute = $dashboardRoute ?? 'kades.dashboard';
+@endphp
+
 <x-app-layout>
     <x-slot name="header">Detail Template Surat</x-slot>
 
@@ -26,13 +31,13 @@
 
     <div class="mb-4 flex items-center justify-between flex-wrap gap-3">
         <nav class="flex items-center gap-2 text-sm">
-            <a href="{{ route('kades.dashboard') }}" class="text-gray-400 hover:text-green-700">Dashboard</a>
+            <a href="{{ route($dashboardRoute) }}" class="text-gray-400 hover:text-green-700">Dashboard</a>
             <span class="text-gray-300">/</span>
-            <a href="{{ route('kades.template_surat.index') }}" class="text-gray-400 hover:text-green-700">Template Surat</a>
+            <a href="{{ route($routePrefix . '.index') }}" class="text-gray-400 hover:text-green-700">Template Surat</a>
             <span class="text-gray-300">/</span>
             <span class="font-semibold text-gray-700">Pratinjau Template</span>
         </nav>
-        <a href="{{ route('kades.template_surat.index') }}" class="btn btn-outline">← Kembali</a>
+        <a href="{{ route($routePrefix . '.index') }}" class="btn btn-outline">← Kembali</a>
     </div>
 
     <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">

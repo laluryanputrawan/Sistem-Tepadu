@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\AdminUser;
 use App\Models\JenisSurat;
 use App\Models\Penduduk;
 use App\Models\PengajuanSurat;
@@ -30,18 +31,22 @@ class PortalDanPengajuanTest extends TestCase
             ->assertStatus(200)
             ->assertSee('Sistem Informasi Layanan Surat')
             ->assertSee('Desa Karombo')
-            ->assertSee('Login Warga');
+            ->assertSee('Masuk');
+
+        $this->get('/login')
+            ->assertStatus(200)
+            ->assertSee('Masuk ke Layanan')
+            ->assertDontSee('Portal Administrator Desa')
+            ->assertDontSee('Database Admin');
 
         $this->get('/petugas')
-            ->assertStatus(200)
-            ->assertSee('Portal Petugas')
-            ->assertSee('Masuk ke Sistem');
+            ->assertRedirect(route('login'));
     }
 
     public function test_guest_redirects_to_masyarakat_or_admin_login(): void
     {
-        $this->get('/dashboard')->assertRedirect(route('login.masyarakat'));
-        $this->get('/pengajuan')->assertRedirect(route('login.masyarakat'));
+        $this->get('/dashboard')->assertRedirect(route('login'));
+        $this->get('/pengajuan')->assertRedirect(route('login'));
         $this->get('/admin/dashboard')->assertRedirect(route('login'));
     }
 
@@ -280,7 +285,7 @@ class PortalDanPengajuanTest extends TestCase
 
     public function test_admin_can_configure_portal_and_portal_services_follow_templates(): void
     {
-        $admin = User::where('role', 'admin')->firstOrFail();
+        $admin = AdminUser::where('role', 'admin')->firstOrFail();
 
         // Initially seeded templates appear on portal; if deleted or inactive, they disappear from portal
         $skdTemplate = TemplateSurat::whereHas('jenisSurat', fn ($q) => $q->where('kode_surat', 'SKD'))->first();
@@ -319,13 +324,13 @@ class PortalDanPengajuanTest extends TestCase
         ]);
 
         // Admin updates portal configuration (pengumuman, layanan heading, footer)
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->get(route('admin.portal_setting.edit'))
             ->assertStatus(200)
             ->assertSee('Konfigurasi Portal')
             ->assertSee('Surat Keterangan Usaha Khusus');
 
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->patch(route('admin.portal_setting.update'), [
                 'nama_desa'          => 'Desa Karombo Baru',
                 'hero_judul'         => 'Portal Layanan Mandiri',

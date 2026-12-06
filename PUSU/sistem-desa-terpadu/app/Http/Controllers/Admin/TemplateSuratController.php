@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Admin\Concerns\ResolvesMasterSuratContext;
 use App\Http\Controllers\Controller;
 use App\Models\JenisSurat;
 use App\Models\KopSurat;
@@ -11,6 +12,7 @@ use Illuminate\Http\Request;
 
 class TemplateSuratController extends Controller
 {
+    use ResolvesMasterSuratContext;
     public function index(Request $request)
     {
         $search = $request->input('search');
@@ -31,20 +33,40 @@ class TemplateSuratController extends Controller
             ->paginate(10)
             ->appends($request->query());
 
-        return view('admin.template_surat.index', compact('templates', 'search', 'status'));
+        return view('admin.template_surat.index', [
+            'templates'   => $templates,
+            'search'      => $search,
+            'status'      => $status,
+            'routePrefix' => $this->masterSuratRoutePrefix('template_surat'),
+            'isReadOnly'  => $this->isMasterSuratReadOnly(),
+        ]);
+    }
+
+    public function show(string $id)
+    {
+        $template = TemplateSurat::with('jenisSurat')->findOrFail($id);
+        $kopSurat = KopSurat::getSettings();
+        $tandaTangan = TandaTangan::getSettings();
+        $routePrefix = $this->masterSuratRoutePrefix('template_surat');
+        $dashboardRoute = auth()->user()?->role === 'staf_desa' ? 'staf.dashboard' : 'admin.dashboard';
+
+        return view('kades.template_surat.show', compact('template', 'kopSurat', 'tandaTangan', 'routePrefix', 'dashboardRoute'));
     }
 
     public function create()
     {
+        $this->abortIfMasterSuratReadOnly();
         $jenisSurats = JenisSurat::all();
         $kopSurat = KopSurat::getSettings();
         $tandaTangan = TandaTangan::getSettings();
+        $routePrefix = $this->masterSuratRoutePrefix('template_surat');
 
-        return view('admin.template_surat.create', compact('jenisSurats', 'kopSurat', 'tandaTangan'));
+        return view('admin.template_surat.create', compact('jenisSurats', 'kopSurat', 'tandaTangan', 'routePrefix'));
     }
 
     public function store(Request $request)
     {
+        $this->abortIfMasterSuratReadOnly();
         $request->validate([
             'nama_surat'     => 'required|string|max:150',
             'judul_surat'    => 'nullable|string|max:150',
@@ -61,21 +83,25 @@ class TemplateSuratController extends Controller
             'id_jenis_surat', 'isi_pembuka', 'isi_penutup', 'persyaratan', 'status',
         ]));
 
-        return redirect()->route('admin.template_surat.index')->with('success', 'Template surat berhasil ditambahkan.');
+        return redirect()->route($this->masterSuratRoutePrefix('template_surat') . '.index')
+            ->with('success', 'Template surat berhasil ditambahkan.');
     }
 
     public function edit(string $id)
     {
+        $this->abortIfMasterSuratReadOnly();
         $template = TemplateSurat::findOrFail($id);
         $jenisSurats = JenisSurat::all();
         $kopSurat = KopSurat::getSettings();
         $tandaTangan = TandaTangan::getSettings();
+        $routePrefix = $this->masterSuratRoutePrefix('template_surat');
 
-        return view('admin.template_surat.edit', compact('template', 'jenisSurats', 'kopSurat', 'tandaTangan'));
+        return view('admin.template_surat.edit', compact('template', 'jenisSurats', 'kopSurat', 'tandaTangan', 'routePrefix'));
     }
 
     public function update(Request $request, string $id)
     {
+        $this->abortIfMasterSuratReadOnly();
         $request->validate([
             'nama_surat'  => 'required|string|max:150',
             'judul_surat' => 'nullable|string|max:150',
@@ -92,13 +118,16 @@ class TemplateSuratController extends Controller
             'isi_pembuka', 'isi_penutup', 'persyaratan', 'status',
         ]));
 
-        return redirect()->route('admin.template_surat.index')->with('success', 'Template surat berhasil diperbarui.');
+        return redirect()->route($this->masterSuratRoutePrefix('template_surat') . '.index')
+            ->with('success', 'Template surat berhasil diperbarui.');
     }
 
     public function destroy(string $id)
     {
+        $this->abortIfMasterSuratReadOnly();
         TemplateSurat::findOrFail($id)->delete();
 
-        return redirect()->route('admin.template_surat.index')->with('success', 'Template surat berhasil dihapus.');
+        return redirect()->route($this->masterSuratRoutePrefix('template_surat') . '.index')
+            ->with('success', 'Template surat berhasil dihapus.');
     }
 }

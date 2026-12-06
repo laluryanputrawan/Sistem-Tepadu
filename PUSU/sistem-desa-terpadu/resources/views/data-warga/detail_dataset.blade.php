@@ -1,4 +1,7 @@
 <x-app-layout>
+    @php
+        $wargaRoutePrefix = $wargaRoutePrefix ?? 'staf.warga';
+    @endphp
     <x-slot name="header">Preview &amp; Sinkronisasi Dataset</x-slot>
     @include('data-warga.partials.assets')
 
@@ -11,7 +14,7 @@
                 </div>
                 <div class="flex items-center gap-2">
                     <span class="badge bg-white/15 text-white border border-white/25">Mulai Baris Excel: Row {{ $dataStartRow }}</span>
-                    <a href="{{ route('admin.warga.dashboard') }}" class="btn btn-outline btn-sm">← Kembali</a>
+                    <a href="{{ route($wargaRoutePrefix . '.dashboard') }}" class="btn btn-outline btn-sm">← Kembali</a>
                 </div>
             </div>
         </div>
@@ -94,7 +97,7 @@
                 </div>
             </div>
 
-            <form id="mapping-config-form" method="POST" action="{{ route('admin.warga.dataset.action', ['id' => $nama_file]) }}" class="hidden mt-4 pt-4 border-t border-slate-100 space-y-5">
+            <form id="mapping-config-form" method="POST" action="{{ route($wargaRoutePrefix . '.dataset.action', ['id' => $nama_file]) }}" class="hidden mt-4 pt-4 border-t border-slate-100 space-y-5">
                 @csrf
                 <input type="hidden" name="action" id="mapping-form-action" value="save_config">
 
@@ -179,7 +182,7 @@
                             <p class="text-xs text-slate-500 mt-0.5">Ditemukan <strong>{{ number_format($totalItems) }}</strong> baris valid dari <code>{{ $nama_file }}</code></p>
                         </div>
 
-                        <form method="POST" action="{{ route('admin.warga.dataset.action', array_filter(['id' => $nama_file, 'preview_limit' => $previewLimit, 'preview_page' => $previewPage])) }}">
+                        <form method="POST" action="{{ route($wargaRoutePrefix . '.dataset.action', array_filter(['id' => $nama_file, 'preview_limit' => $previewLimit, 'preview_page' => $previewPage])) }}">
                             @csrf
                             <input type="hidden" name="action" value="upload_excel_json">
                             <button type="submit" onclick="return confirm('Apakah Anda yakin ingin mensinkronkan SELURUH {{ number_format($totalItems) }} data ini ke Database secara massal?')" class="btn btn-primary text-xs font-bold">
@@ -212,7 +215,7 @@
                                 @endphp
                                 <tr class="preview-row" data-status="{{ $status['label'] }}" data-gender="{{ $record['jenis_kelamin'] ?? '' }}">
                                     <td class="px-3 py-3 text-center align-top sticky-col">
-                                        <form method="POST" action="{{ route('admin.warga.dataset.action', array_filter(['id' => $nama_file, 'preview_limit' => $previewLimit, 'preview_page' => $previewPage])) }}" class="inline-block">
+                                        <form method="POST" action="{{ route($wargaRoutePrefix . '.dataset.action', array_filter(['id' => $nama_file, 'preview_limit' => $previewLimit, 'preview_page' => $previewPage])) }}" class="inline-block">
                                             @csrf
                                             <input type="hidden" name="action" value="upload_single_row">
                                             <input type="hidden" name="single_row_json" value="{{ json_encode($record, JSON_UNESCAPED_UNICODE) }}">
@@ -258,7 +261,7 @@
                     </div>
 
                     <div class="flex flex-wrap items-center gap-3">
-                        <form method="GET" action="{{ route('admin.warga.dataset') }}" class="flex items-center gap-1.5">
+                        <form method="GET" action="{{ route($wargaRoutePrefix . '.dataset') }}" class="flex items-center gap-1.5">
                             <input type="hidden" name="id" value="{{ $nama_file }}">
                             <input type="hidden" name="preview_page" value="1">
                             <span class="text-slate-500 font-medium">Tampilkan:</span>
@@ -273,11 +276,11 @@
 
                         @if ($totalPages > 1)
                             <div class="flex items-center gap-1">
-                                <a href="{{ route('admin.warga.dataset', ['id' => $nama_file, 'preview_limit' => $previewLimit, 'preview_page' => 1]) }}" class="btn btn-secondary text-xs py-1 px-2 {{ $previewPage <= 1 ? 'opacity-40 pointer-events-none' : '' }}" title="Halaman Pertama">«</a>
-                                <a href="{{ route('admin.warga.dataset', ['id' => $nama_file, 'preview_limit' => $previewLimit, 'preview_page' => max(1, $previewPage - 1)]) }}" class="btn btn-secondary text-xs py-1 px-2 {{ $previewPage <= 1 ? 'opacity-40 pointer-events-none' : '' }}">‹ Prev</a>
+                                <a href="{{ route($wargaRoutePrefix . '.dataset', ['id' => $nama_file, 'preview_limit' => $previewLimit, 'preview_page' => 1]) }}" class="btn btn-secondary text-xs py-1 px-2 {{ $previewPage <= 1 ? 'opacity-40 pointer-events-none' : '' }}" title="Halaman Pertama">«</a>
+                                <a href="{{ route($wargaRoutePrefix . '.dataset', ['id' => $nama_file, 'preview_limit' => $previewLimit, 'preview_page' => max(1, $previewPage - 1)]) }}" class="btn btn-secondary text-xs py-1 px-2 {{ $previewPage <= 1 ? 'opacity-40 pointer-events-none' : '' }}">‹ Prev</a>
                                 <span class="px-2.5 py-1 bg-white border border-slate-200 rounded-lg font-bold text-slate-800 shadow-2xs">Hal {{ $previewPage }} / {{ $totalPages }}</span>
-                                <a href="{{ route('admin.warga.dataset', ['id' => $nama_file, 'preview_limit' => $previewLimit, 'preview_page' => min($totalPages, $previewPage + 1)]) }}" class="btn btn-secondary text-xs py-1 px-2 {{ $previewPage >= $totalPages ? 'opacity-40 pointer-events-none' : '' }}">Next ›</a>
-                                <a href="{{ route('admin.warga.dataset', ['id' => $nama_file, 'preview_limit' => $previewLimit, 'preview_page' => $totalPages]) }}" class="btn btn-secondary text-xs py-1 px-2 {{ $previewPage >= $totalPages ? 'opacity-40 pointer-events-none' : '' }}" title="Halaman Terakhir">»</a>
+                                <a href="{{ route($wargaRoutePrefix . '.dataset', ['id' => $nama_file, 'preview_limit' => $previewLimit, 'preview_page' => min($totalPages, $previewPage + 1)]) }}" class="btn btn-secondary text-xs py-1 px-2 {{ $previewPage >= $totalPages ? 'opacity-40 pointer-events-none' : '' }}">Next ›</a>
+                                <a href="{{ route($wargaRoutePrefix . '.dataset', ['id' => $nama_file, 'preview_limit' => $previewLimit, 'preview_page' => $totalPages]) }}" class="btn btn-secondary text-xs py-1 px-2 {{ $previewPage >= $totalPages ? 'opacity-40 pointer-events-none' : '' }}" title="Halaman Terakhir">»</a>
                             </div>
                         @endif
                     </div>

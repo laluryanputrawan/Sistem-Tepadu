@@ -77,7 +77,7 @@
                 ['href'=>route('admin.pengajuan_surat.create'),'label'=>'Buat Surat Baru','color'=>'#059669','bg'=>'#ecfdf5','icon'=>'<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>'],
                 ['href'=>route('admin.template_surat.index'),'label'=>'Template Surat','color'=>'#15803d','bg'=>'#f0fdf4','icon'=>'<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>'],
                 ['href'=>route('admin.jenis_surat.index'),'label'=>'Jenis Surat','color'=>'#b45309','bg'=>'#fffbeb','icon'=>'<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5l4.586 4.586A2 2 0 0117 8.914V19a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2z"/>'],
-                ['href'=>route('admin.warga.dashboard'),'label'=>'Manajemen Data Warga','color'=>'#0369a1','bg'=>'#f0f9ff','icon'=>'<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>'],
+                ['href'=>route('admin.warga.dashboard'),'label'=>'Lihat Data Warga','color'=>'#0369a1','bg'=>'#f0f9ff','icon'=>'<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>'],
             ];
             @endphp
             @foreach($menus as $m)

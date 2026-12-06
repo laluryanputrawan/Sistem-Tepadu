@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\AdminUser;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -39,12 +40,13 @@ class SsoLoginTest extends TestCase
         ]));
 
         $response->assertRedirect(route('admin.dashboard', absolute: false));
-        $this->assertAuthenticated();
+        $this->assertAuthenticated('admin');
 
-        $user = User::where('email', $email)->first();
-        $this->assertNotNull($user);
-        $this->assertSame('admin', $user->role);
-        $this->assertSame($name, $user->name);
+        $admin = AdminUser::where('email', $email)->first();
+        $this->assertNotNull($admin);
+        $this->assertSame('admin', $admin->role);
+        $this->assertSame($name, $admin->name);
+        $this->assertDatabaseMissing('users', ['email' => $email]);
 
         $this->get(route('admin.dashboard'))
             ->assertStatus(200)
@@ -100,13 +102,13 @@ class SsoLoginTest extends TestCase
             ->get(route('sso.login', compact('token', 'email', 'name', 'tenant', 'ts', 'sig')))
             ->assertRedirect(route('admin.dashboard', absolute: false));
 
-        $this->assertAuthenticated();
-        auth()->logout();
+        $this->assertAuthenticated('admin');
+        auth('admin')->logout();
 
         // Even if external portal sent query params to root '/', it logs straight into /admin/dashboard
         $this->get(route('portal', compact('token', 'email', 'name', 'tenant', 'ts', 'sig')))
             ->assertRedirect(route('admin.dashboard', absolute: false));
 
-        $this->assertAuthenticated();
+        $this->assertAuthenticated('admin');
     }
 }

@@ -291,7 +291,7 @@
                 <button type="submit" class="btn-main" id="btn-verify">Verifikasi &amp; Lanjutkan</button>
             </form>
 
-            <a href="{{ route('login.masyarakat') }}" class="link-back">
+            <a href="{{ route('login') }}" class="link-back">
                 <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
                 </svg>

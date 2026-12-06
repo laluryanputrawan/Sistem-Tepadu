@@ -111,7 +111,7 @@ class PengajuanSuratController extends Controller
         }
 
         $pengajuan = PengajuanSurat::create([
-            'id_user'           => $penduduk->user?->id_user ?? Auth::id(),
+            'id_user'           => $penduduk->user?->id_user ?? (Auth::guard('web')->check() ? Auth::guard('web')->id() : null),
             'id_penduduk'       => $penduduk->id_penduduk,
             'id_jenis_surat'    => $jenisSurat->id_jenis_surat,
             'keperluan'         => $request->keperluan,

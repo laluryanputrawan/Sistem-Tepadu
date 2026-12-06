@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\AdminUser;
 use App\Models\JenisSurat;
 use App\Models\Penduduk;
 use App\Models\PengajuanSurat;
@@ -24,18 +25,17 @@ class KepalaDesaTest extends TestCase
     public function test_kades_login_page_and_authentication_redirects_to_kades_dashboard(): void
     {
         $this->get('/login/kades')
-            ->assertStatus(200)
-            ->assertSee('Portal Petugas & Kades');
+            ->assertRedirect(route('login'));
 
         $this->get('/kepala-desa/dashboard')
-            ->assertRedirect(route('landing.petugas'));
+            ->assertRedirect(route('login'));
 
         $this->post('/login', [
-            'email'    => 'kades@desa.com',
-            'password' => 'password123',
+            'identifier' => 'kades@desa.com',
+            'secret'     => 'password123',
         ])->assertRedirect(route('kades.dashboard'));
 
-        $this->assertAuthenticated();
+        $this->assertAuthenticated('web');
 
         $this->get('/kepala-desa/dashboard')
             ->assertStatus(200)
@@ -48,15 +48,16 @@ class KepalaDesaTest extends TestCase
         // Kades cannot open admin panel (redirected to kades dashboard)
         $this->get('/admin/dashboard')->assertRedirect(route('kades.dashboard'));
 
-        // Logout redirects kades back to /petugas
-        $this->post('/logout')->assertRedirect(route('landing.petugas'));
+        // Logout clears session cleanly
+        $this->post('/logout')->assertRedirect('/');
+        $this->assertGuest('web');
     }
 
     public function test_kades_can_approve_and_reject_forwarded_submissions_and_view_laporan(): void
     {
         Storage::fake('public');
 
-        $admin = User::where('role', 'admin')->firstOrFail();
+        $admin = AdminUser::where('role', 'admin')->firstOrFail();
         $kades = User::where('role', 'kepala_desa')->firstOrFail();
 
         $penduduk = Penduduk::create([
@@ -73,7 +74,7 @@ class KepalaDesaTest extends TestCase
         $skd = JenisSurat::where('kode_surat', 'SKD')->firstOrFail();
 
         $p1 = PengajuanSurat::create([
-            'id_user'           => $admin->id_user,
+            'id_user'           => null,
             'id_penduduk'       => $penduduk->id_penduduk,
             'id_jenis_surat'    => $skd->id_jenis_surat,
             'keperluan'         => 'Pengajuan SKD untuk uji TTD Kades',
@@ -82,7 +83,7 @@ class KepalaDesaTest extends TestCase
         ]);
 
         $p2 = PengajuanSurat::create([
-            'id_user'           => $admin->id_user,
+            'id_user'           => null,
             'id_penduduk'       => $penduduk->id_penduduk,
             'id_jenis_surat'    => $skd->id_jenis_surat,
             'keperluan'         => 'Pengajuan kedua untuk uji tolak Kades',
@@ -91,7 +92,7 @@ class KepalaDesaTest extends TestCase
         ]);
 
         // Admin forwards p1 to Kades
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->put(route('admin.pengajuan_surat.verify', $p1->id_pengajuan_surat), [
                 'status' => 'Menunggu Kades',
             ])
@@ -150,7 +151,7 @@ class KepalaDesaTest extends TestCase
 
     public function test_kades_can_view_template_surat_and_data_penduduk_read_only(): void
     {
-        $admin = User::where('role', 'admin')->firstOrFail();
+        $admin = AdminUser::where('role', 'admin')->firstOrFail();
         $kades = User::where('role', 'kepala_desa')->firstOrFail();
 
         $penduduk = Penduduk::create([
@@ -213,7 +214,7 @@ class KepalaDesaTest extends TestCase
         $this->actingAs($kades)
             ->get(route('admin.template_surat.index'))
             ->assertRedirect(route('kades.dashboard'));
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->get(route('kades.warga.list'))
             ->assertRedirect(route('admin.dashboard'));
     }

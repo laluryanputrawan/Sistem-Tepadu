@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\DataWarga;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\DataWarga\Concerns\ResolvesWargaRoleContext;
 use App\Repositories\DatasetRepository;
 use App\Repositories\ResidentRepository;
 use App\Services\ExcelReaderService;
@@ -12,6 +13,7 @@ use Illuminate\Http\Request;
 
 class DatasetController extends Controller
 {
+    use ResolvesWargaRoleContext;
     public function __construct(
         private DatasetRepository $datasetRepo,
         private ResidentRepository $residentRepo,
@@ -22,6 +24,7 @@ class DatasetController extends Controller
 
     public function show(Request $request)
     {
+        $this->abortIfWargaReadOnly();
         $nama_file = basename((string) $request->query('id', $request->query('file', '')));
         $file_path = $nama_file !== '' ? $this->datasetRepo->getFilePath($nama_file) : '';
 
@@ -82,6 +85,8 @@ class DatasetController extends Controller
         $totalRecordDb = $overallStats['total_record'];
         $totalKkDb = $overallStats['total_kk'];
 
+        $wargaRoutePrefix = $this->wargaRoutePrefix();
+
         return view('data-warga.detail_dataset', compact(
             'nama_file',
             'jsonPayload',
@@ -99,12 +104,15 @@ class DatasetController extends Controller
             'totalPages',
             'previewOffset',
             'totalRecordDb',
-            'totalKkDb'
+            'totalKkDb',
+            'wargaRoutePrefix'
         ));
     }
 
     public function action(Request $request)
     {
+        $this->abortIfWargaReadOnly();
+        $datasetRoute = $this->wargaRoutePrefix() . '.dataset';
         $nama_file = basename((string) $request->query('id', $request->query('file', $request->input('filename', ''))));
         $file_path = $nama_file !== '' ? $this->datasetRepo->getFilePath($nama_file) : '';
         $action = $request->input('action');
@@ -124,7 +132,7 @@ class DatasetController extends Controller
             ];
             session(['dataset_config' => $configs]);
 
-            return redirect()->route('admin.warga.dataset', ['id' => $nama_file])
+            return redirect()->route($datasetRoute, ['id' => $nama_file])
                 ->with('dw_dataset_status', true)
                 ->with('dw_dataset_message', "Konfigurasi baris awal (Baris {$dataStartRow}) dan pemetaan kolom kustom berhasil disimpan & diterapkan!");
         }
@@ -134,7 +142,7 @@ class DatasetController extends Controller
             unset($configs[$nama_file]);
             session(['dataset_config' => $configs]);
 
-            return redirect()->route('admin.warga.dataset', ['id' => $nama_file])
+            return redirect()->route($datasetRoute, ['id' => $nama_file])
                 ->with('dw_dataset_status', true)
                 ->with('dw_dataset_message', 'Konfigurasi berhasil di-reset ke Deteksi Otomatis!');
         }
@@ -159,14 +167,14 @@ class DatasetController extends Controller
                 $payloadToSync = $this->excelReader->buildJsonPayload($rawRows, $columnIndex, $dataStartRow);
                 $count = $this->residentService->syncMassData($payloadToSync);
 
-                return redirect()->route('admin.warga.dataset', array_filter([
+                return redirect()->route($datasetRoute, array_filter([
                     'id'            => $nama_file,
                     'preview_limit' => $request->query('preview_limit'),
                     'preview_page'  => $request->query('preview_page'),
                 ]))->with('dw_dataset_status', true)
                     ->with('dw_dataset_message', "Sinkronisasi Massal Berhasil! Sebanyak {$count} baris data penduduk telah disinkronkan ke database.");
             } catch (Exception $e) {
-                return redirect()->route('admin.warga.dataset', ['id' => $nama_file])
+                return redirect()->route($datasetRoute, ['id' => $nama_file])
                     ->with('dw_dataset_status', false)
                     ->with('dw_dataset_message', 'Sinkronisasi Massal Gagal: ' . $e->getMessage());
             }
@@ -182,19 +190,19 @@ class DatasetController extends Controller
                 $this->residentService->syncSingleData($row);
                 $nama = $row['nama'] ?? 'Warga';
 
-                return redirect()->route('admin.warga.dataset', array_filter([
+                return redirect()->route($datasetRoute, array_filter([
                     'id'            => $nama_file,
                     'preview_limit' => $request->query('preview_limit'),
                     'preview_page'  => $request->query('preview_page'),
                 ]))->with('dw_dataset_status', true)
                     ->with('dw_dataset_message', 'Berhasil sinkronisasi data baris tunggal atas nama: <strong>' . e($nama) . '</strong>.');
             } catch (Exception $e) {
-                return redirect()->route('admin.warga.dataset', ['id' => $nama_file])
+                return redirect()->route($datasetRoute, ['id' => $nama_file])
                     ->with('dw_dataset_status', false)
                     ->with('dw_dataset_message', 'Sinkronisasi Baris Gagal: ' . $e->getMessage());
             }
         }
 
-        return redirect()->route('admin.warga.dataset', ['id' => $nama_file]);
+        return redirect()->route($datasetRoute, ['id' => $nama_file]);
     }
 }

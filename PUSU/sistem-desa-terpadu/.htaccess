@@ -1,0 +1,14 @@
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Blokir akses langsung ke file sensitif & direktori internal proyek (kompatibel cPanel & InfinityFree)
+    RewriteRule ^(\.env|\.git|composer\.(json|lock)|package(-lock)?\.json|phpunit\.xml|artisan|README\.md|DEPLOY_CPANEL\.md|AGENTS\.md|CLAUDE\.md|vite\.config\.js) - [F,L,NC]
+    RewriteRule ^(app|bootstrap|config|database|resources|routes|storage|tests|vendor|node_modules)(/|$) - [F,L,NC]
+
+    # Arahkan root (/) langsung ke public/index.php agar tidak memicu 403 Directory Listing di InfinityFree/Apache
+    RewriteRule ^$ public/index.php [L]
+
+    # Arahkan request lain yang belum menuju public/ agar dilayani dari folder public/
+    RewriteCond %{REQUEST_URI} !^/public/
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>

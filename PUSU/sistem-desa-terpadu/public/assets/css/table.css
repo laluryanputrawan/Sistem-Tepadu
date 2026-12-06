@@ -1,0 +1,162 @@
+/* table.css - Responsive High-Performance Excel-like Table Styling */
+.table-container {
+  background: #ffffff;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--slate-200);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  contain: content;
+}
+
+.table-responsive {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  will-change: scroll-position;
+}
+
+.excel-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.75rem;
+  text-align: left;
+}
+
+.excel-table th {
+  background-color: #f1f5f9;
+  color: var(--slate-700);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--slate-200);
+  border-right: 1px solid var(--slate-200);
+  white-space: nowrap;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.excel-table th:last-child {
+  border-right: none;
+}
+
+.excel-table td {
+  padding: 0.625rem 1rem;
+  border-bottom: 1px solid var(--slate-100);
+  border-right: 1px solid var(--slate-100);
+  color: var(--slate-700);
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.excel-table td:last-child {
+  border-right: none;
+}
+
+/* Rendering Performance Optimization: Off-screen row virtualization */
+.excel-table tbody tr {
+  content-visibility: auto;
+  contain-intrinsic-size: 1px 42px;
+  transition: background-color var(--transition-fast);
+}
+
+.excel-table tbody tr:hover {
+  background-color: var(--slate-50);
+}
+
+/* Sticky Action Column */
+.excel-table .sticky-col {
+  position: sticky;
+  left: 0;
+  background-color: #ffffff;
+  z-index: 5;
+  border-right: 2px solid var(--slate-200);
+}
+
+.excel-table th.sticky-col {
+  background-color: #f1f5f9;
+  z-index: 15;
+}
+
+.excel-table tbody tr:hover .sticky-col {
+  background-color: var(--slate-50);
+}
+
+/* Duplicate Data Color Highlighting */
+.excel-table td.cell-dup-nik {
+  background-color: #ffe4e6 !important; /* Soft Rose / Merah */
+  color: #9f1239 !important;
+}
+.excel-table td.cell-dup-kk {
+  background-color: #d1fae5 !important; /* Soft Emerald / Hijau */
+  color: #065f46 !important;
+}
+.excel-table td.cell-dup-nama {
+  background-color: #fef3c7 !important; /* Soft Amber / Kuning */
+  color: #78350f !important;
+}
+
+.badge-dup-nik {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.625rem;
+  border-radius: 0.375rem;
+  font-weight: 700;
+  font-size: 0.75rem;
+  background-color: #fecdd3 !important; /* Rose 200 */
+  color: #881337 !important; /* Dark Red */
+  border: 1px solid #fda4af !important;
+}
+
+.badge-dup-kk {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.625rem;
+  border-radius: 0.375rem;
+  font-weight: 700;
+  font-size: 0.75rem;
+  background-color: #a7f3d0 !important; /* Emerald 200 */
+  color: #064e3b !important; /* Dark Green */
+  border: 1px solid #6ee7b7 !important;
+}
+
+.badge-dup-nama {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.625rem;
+  border-radius: 0.375rem;
+  font-weight: 700;
+  font-size: 0.75rem;
+  background-color: #fde68a !important; /* Amber 200 */
+  color: #78350f !important; /* Dark Yellow/Brown */
+  border: 1px solid #fcd34d !important;
+}
+
+.dot-dup-nik {
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 9999px;
+  background-color: #e11d48;
+  display: inline-block;
+}
+
+.dot-dup-kk {
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 9999px;
+  background-color: #059669;
+  display: inline-block;
+}
+
+.dot-dup-nama {
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 9999px;
+  background-color: #d97706;
+  display: inline-block;
+}

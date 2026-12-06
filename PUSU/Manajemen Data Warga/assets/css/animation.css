@@ -1,0 +1,129 @@
+/* animation.css - Micro Animations, Keyframes, & Spring Bounce Modal Animations */
+
+@keyframes slideInRight {
+  from {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.fade-in {
+  animation: fadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Modal & Screen Loading Backdrop Fade */
+@keyframes modalBackdropFadeIn {
+  from {
+    opacity: 0;
+    backdrop-filter: blur(0px);
+    -webkit-backdrop-filter: blur(0px);
+  }
+  to {
+    opacity: 1;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+}
+
+/* Modal Card Spring Pop-In Animation */
+@keyframes modalPopIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.85) translateY(16px);
+  }
+  70% {
+    transform: scale(1.02) translateY(-2px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.modal-pop-in {
+  animation: modalPopIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Continuous Smooth Loading Spinner (Light Green Base & Dark Green Arc) */
+.loading-spinner-ring {
+  width: 3.5rem;
+  height: 3.5rem;
+  border: 4px solid #a7f3d0; /* Hijau Muda Mint (Emerald 200) */
+  border-top-color: #064e3b; /* Hijau Tua Deep (Emerald 900) */
+  border-right-color: #047857; /* Hijau Tua Rich (Emerald 700) */
+  border-radius: 50%;
+  animation: spinClockwise 0.8s linear infinite !important;
+}
+
+/* Multi-Ring Loading Animations */
+@keyframes spinClockwise {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes spinCounterClockwise {
+  0% { transform: rotate(360deg); }
+  100% { transform: rotate(0deg); }
+}
+
+@keyframes pulseGlow {
+  0%, 100% { transform: scale(0.85); opacity: 0.7; }
+  50% { transform: scale(1.15); opacity: 1; filter: drop-shadow(0 0 6px rgba(16, 185, 129, 0.8)); }
+}
+
+@keyframes dotBounce {
+  0%, 80%, 100% { transform: translateY(0); opacity: 0.3; }
+  40% { transform: translateY(-5px); opacity: 1; }
+}
+
+.loader-spinner-outer {
+  width: 3.5rem;
+  height: 3.5rem;
+  border: 3.5px solid rgba(16, 185, 129, 0.15);
+  border-top-color: #059669;
+  border-right-color: #10b981;
+  border-radius: 50%;
+  animation: spinClockwise 0.85s cubic-bezier(0.5, 0, 0.5, 1) infinite;
+  position: absolute;
+}
+
+.loader-spinner-inner {
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 3px solid transparent;
+  border-bottom-color: #047857;
+  border-left-color: #34d399;
+  border-radius: 50%;
+  animation: spinCounterClockwise 0.65s linear infinite;
+  position: absolute;
+}
+
+.loader-center-icon {
+  width: 1.15rem;
+  height: 1.15rem;
+  color: #059669;
+  animation: pulseGlow 1.3s ease-in-out infinite;
+  position: absolute;
+}
+
+.loading-dot {
+  display: inline-block;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background-color: #059669;
+  animation: dotBounce 1.2s infinite ease-in-out both;
+}
+
+.loading-dot:nth-child(1) { animation-delay: 0s; }
+.loading-dot:nth-child(2) { animation-delay: 0.2s; }
+.loading-dot:nth-child(3) { animation-delay: 0.4s; }

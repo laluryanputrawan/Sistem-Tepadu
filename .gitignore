@@ -1,0 +1,42 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+!.env.cpanel.example
+*.pem
+*.key
+*.p12
+auth.json
+
+# Dependencies & build artifacts
+node_modules/
+vendor/
+dist/
+dist-ssr/
+public/build/
+public/hot
+public/storage
+storage/*.key
+storage/pail/
+
+# Logs, archives, databases & OS/IDE files
+*.log
+*.sqlite*
+*.zip
+*.tar.gz
+.DS_Store
+**/.DS_Store
+Thumbs.db
+.phpunit.result.cache
+.phpunit.cache/
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.fleet/
+.nova/
+.zed/
+.codex/
+.cursor/
+_ide_helper.php
+Homestead.json
+Homestead.yaml

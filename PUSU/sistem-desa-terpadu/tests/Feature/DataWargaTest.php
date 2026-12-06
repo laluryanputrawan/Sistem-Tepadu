@@ -1,0 +1,236 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Penduduk;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use Tests\TestCase;
+
+class DataWargaTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $admin;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed();
+        $this->admin = User::where('email', 'admin@desa.com')->firstOrFail();
+
+        // Bersihkan dataset test di storage/app/datasets agar isolasi terjamin
+        $dir = rtrim(config('excel.upload_dir'), '/');
+        if (is_dir($dir)) {
+            foreach (glob($dir . '/*') as $f) {
+                if (is_file($f)) {
+                    @unlink($f);
+                }
+            }
+        }
+    }
+
+    public function test_dashboard_and_list_render_and_anti_duplicate_live_check_works(): void
+    {
+        Penduduk::create([
+            'no_urut'               => 1,
+            'no_kk'                 => '5201010101010001',
+            'jumlah_jiwa'           => 1,
+            'nama'                  => 'Budi Santoso',
+            'no_nik'                => '5201010101900001',
+            'umur'                  => 35,
+            'tgl_lahir'             => '1990-01-01',
+            'jenis_kelamin'         => 'Laki-laki',
+            'pekerjaan'             => 'PETANI',
+            'dusun'                 => 'Dasansari',
+            'desa'                  => 'GEGERUNG',
+            'kecamatan'             => 'LINGSAR',
+            'status_dalam_keluarga' => 'KEPALA KELUARGA',
+        ]);
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.warga.dashboard', ['search_nik' => 'Budi']))
+            ->assertOk()
+            ->assertSee('Budi Santoso', false)
+            ->assertSee('PETANI');
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.warga.list', [
+                'ajax'   => 'check_duplicate_live',
+                'no_nik' => '5201010101900001',
+                'no_kk'  => '5201010101010001',
+                'nama'   => 'Budi Santoso',
+            ]))
+            ->assertOk()
+            ->assertJsonPath('nik.exists', true)
+            ->assertJsonPath('nik.color', 'red')
+            ->assertJsonPath('kk.exists', true)
+            ->assertJsonPath('kk.color', 'green')
+            ->assertJsonPath('nama.exists', true)
+            ->assertJsonPath('nama.color', 'yellow');
+    }
+
+    public function test_add_resident_syncs_jumlah_jiwa_and_rejects_duplicate_nik(): void
+    {
+        $this->actingAs($this->admin)->post(route('admin.warga.list.action'), [
+            'action'                => 'add',
+            'no_nik'                => '5201010202900001',
+            'no_kk'                 => '5201010202020001',
+            'nama'                  => 'Ahmad Kepala',
+            'jenis_kelamin'         => 'Laki-laki',
+            'status_dalam_keluarga' => 'KEPALA KELUARGA',
+            'dusun'                 => 'Karombo',
+        ])->assertRedirect();
+
+        $this->actingAs($this->admin)->post(route('admin.warga.list.action'), [
+            'action'                => 'add',
+            'no_nik'                => '5201010202920002',
+            'no_kk'                 => '5201010202020001',
+            'nama'                  => 'Siti Istri',
+            'jenis_kelamin'         => 'Perempuan',
+            'status_dalam_keluarga' => 'ISTRI',
+            'dusun'                 => 'Karombo',
+        ])->assertRedirect();
+
+        // jumlah_jiwa otomatis menjadi 2 untuk kedua anggota KK
+        $this->assertDatabaseHas('penduduks', [
+            'no_nik'      => '5201010202900001',
+            'jumlah_jiwa' => 2,
+            'alamat'      => 'Dusun Karombo',
+        ]);
+        $this->assertDatabaseHas('penduduks', [
+            'no_nik'      => '5201010202920002',
+            'jumlah_jiwa' => 2,
+        ]);
+
+        // NIK duplikat harus ditolak
+        $this->actingAs($this->admin)->post(route('admin.warga.list.action'), [
+            'action' => 'add',
+            'no_nik' => '5201010202900001',
+            'nama'   => 'Duplikat NIK',
+        ])->assertSessionHas('dw_error');
+
+        $this->assertSame(2, Penduduk::count());
+    }
+
+    public function test_excel_upload_sync_and_exact_xlsx_export_output(): void
+    {
+        // Buat file Excel uji dengan format header standar + nomor urut kolom
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $headers = array_values(config('excel.excel_headers'));
+        $sheet->fromArray($headers, null, 'A1');
+        $sheet->fromArray([
+            [1, '5201011111110001', 2, 'Warga Satu', 'Dompu', '5201011111900001', 35, '1990-05-10', 'ISLAM', 'SLTA/SEDERAJAT', 'O', 'KAWIN', '', 'WNI', '', '', 'Ayah 1', 'Ibu 1', 'KEPALA KELUARGA', 'Laki-laki', 'PETANI', 'Karombo', 'KAROMBO', 'PEKAT'],
+            [2, '', 2, 'Warga Dua', 'Dompu', '5201011111920002', 33, '1992-07-15', 'ISLAM', 'SLTA/SEDERAJAT', 'A', 'KAWIN', '', 'WNI', '', '', 'Ayah 2', 'Ibu 2', 'ISTRI', 'Perempuan', 'IRT', '', '', ''],
+        ], null, 'A2');
+
+        $tmpExcel = sys_get_temp_dir() . '/test_warga_' . uniqid() . '.xlsx';
+        (new Xlsx($spreadsheet))->save($tmpExcel);
+
+        $uploadedFile = new UploadedFile($tmpExcel, 'test_warga.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);
+
+        $this->actingAs($this->admin)
+            ->post(route('admin.warga.upload.store'), ['excel_files' => [$uploadedFile]])
+            ->assertRedirect(route('admin.warga.upload'))
+            ->assertSessionHas('dw_upload_status', true);
+
+        $datasets = app(\App\Repositories\DatasetRepository::class)->getDatasets();
+        $this->assertCount(1, $datasets);
+        $filename = $datasets[0]['filename'];
+
+        // Preview dataset harus mendeteksi forward-fill No KK & Dusun pada baris ke-2
+        $this->actingAs($this->admin)
+            ->get(route('admin.warga.dataset', ['id' => $filename]))
+            ->assertOk()
+            ->assertSee('Warga Satu')
+            ->assertSee('Warga Dua');
+
+        // Mass Sync ke database
+        $syncResponse = $this->actingAs($this->admin)
+            ->post(route('admin.warga.dataset.action', ['id' => $filename]), ['action' => 'upload_excel_json']);
+        $syncResponse->assertRedirect();
+        $this->assertTrue((bool) session('dw_dataset_status'), (string) session('dw_dataset_message'));
+
+        $this->assertDatabaseHas('penduduks', [
+            'no_nik' => '5201011111920002',
+            'no_kk'  => '5201011111110001',
+            'dusun'  => 'Karombo',
+        ]);
+
+        // Verifikasi Export .xlsx identik dengan referensi
+        $response = $this->actingAs($this->admin)->get(route('admin.warga.export'));
+        $response->assertOk();
+        $exportedFile = $response->getFile()->getPathname();
+
+        $exportedSpreadsheet = IOFactory::load($exportedFile);
+        $exportedSheet = $exportedSpreadsheet->getActiveSheet();
+
+        $this->assertSame('Data Penduduk', $exportedSheet->getTitle());
+        $this->assertSame('NO URUT', $exportedSheet->getCell('A1')->getValue());
+        $this->assertSame('NO KK', $exportedSheet->getCell('B1')->getValue());
+        $this->assertSame('KECAMATAN', $exportedSheet->getCell('X1')->getValue());
+        $this->assertSame('1E293B', $exportedSheet->getStyle('A1')->getFill()->getStartColor()->getRGB());
+
+        // NIK & KK ditulis sebagai string eksplisit
+        $this->assertSame('5201011111900001', $exportedSheet->getCell('F2')->getValue());
+        $this->assertSame('5201011111110001', $exportedSheet->getCell('B2')->getValue());
+        // KK sama (>1 anggota) berwarna hijau C6EFCE
+        $this->assertSame('C6EFCE', $exportedSheet->getStyle('B2')->getFill()->getStartColor()->getRGB());
+
+        @unlink($tmpExcel);
+    }
+
+    public function test_tandai_pindah_and_batalkan_pindah_and_duplicate_export_colors(): void
+    {
+        $w1 = Penduduk::create([
+            'no_nik'        => '5201012222900001',
+            'no_kk'         => '5201012222000001',
+            'nama'          => 'Nama Kembar',
+            'jenis_kelamin' => 'Laki-laki',
+        ]);
+        Penduduk::create([
+            'no_nik'        => '5201012222920002',
+            'no_kk'         => '5201012222000002',
+            'nama'          => 'Nama Kembar',
+            'jenis_kelamin' => 'Perempuan',
+        ]);
+
+        // Tandai pindah & batalkan pindah
+        $this->actingAs($this->admin)->post(route('admin.warga.pindah', $w1->id_penduduk), [
+            'alamat_tujuan_pindah' => 'Mataram',
+            'tanggal_pindah'       => '2026-12-01',
+            'keterangan_pindah'    => 'Pindah kerja',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('penduduks', [
+            'id_penduduk'          => $w1->id_penduduk,
+            'status_warga'         => 'Pindah',
+            'alamat_tujuan_pindah' => 'Mataram',
+        ]);
+
+        $this->actingAs($this->admin)->patch(route('admin.warga.batalkan-pindah', $w1->id_penduduk))
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('penduduks', [
+            'id_penduduk'  => $w1->id_penduduk,
+            'status_warga' => 'Aktif',
+        ]);
+
+        // Filter duplikat pada list & export
+        $this->actingAs($this->admin)
+            ->get(route('admin.warga.list', ['filter_duplicate' => 1]))
+            ->assertOk()
+            ->assertSee('Nama Kembar');
+
+        // Export dengan nama duplikat -> warna kuning FFEB9C di kolom D (nama)
+        $response = $this->actingAs($this->admin)->get(route('admin.warga.export', ['highlight_duplicates' => '1']));
+        $response->assertOk();
+        $exportedSheet = IOFactory::load($response->getFile()->getPathname())->getActiveSheet();
+        $this->assertSame('FFEB9C', $exportedSheet->getStyle('D2')->getFill()->getStartColor()->getRGB());
+    }
+}

@@ -1,0 +1,44 @@
+/* responsive.css - Mobile & Tablet Responsive Breakpoints */
+#sidebar-backdrop {
+  position: fixed !important;
+  top: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  background-color: rgba(15, 23, 42, 0.5) !important;
+  backdrop-filter: blur(2px) !important;
+  -webkit-backdrop-filter: blur(2px) !important;
+  z-index: 99990 !important;
+  display: none !important;
+}
+
+#sidebar-backdrop.active {
+  display: block !important;
+}
+
+@media (max-width: 1024px) {
+  .app-sidebar {
+    transform: translateX(-100%) !important;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.2) !important;
+    z-index: 99995 !important;
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  }
+  
+  .app-sidebar.show {
+    transform: translateX(0) !important;
+  }
+  
+  .app-wrapper {
+    margin-left: 0 !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .main-content {
+    padding: 1rem !important;
+  }
+  
+  .stats-grid {
+    grid-template-columns: 1fr !important;
+  }
+}

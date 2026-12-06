@@ -1,0 +1,6 @@
+{
+    "require": {
+        "phpoffice/phpspreadsheet": "^5.9",
+        "maennchen/zipstream-php": "^2.1"
+    }
+}
